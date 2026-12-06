@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kelola warung · Pak Bonci</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fff7e8">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="admin-body">
+  <main class="admin-wrap">
+    <div id="auth-view" class="auth-shell" hidden>
+      <section class="auth-card" aria-labelledby="auth-title">
+        <a class="brand auth-brand" href="/" aria-label="Kembali ke menu">
+          <span class="brand-mark" aria-hidden="true">PB</span>
+          <span class="brand-name"><span class="brand-short">Pak Bonci</span></span>
+        </a>
+        <h1 id="auth-title">Kelola warung</h1>
+        <p id="auth-help" class="muted">Masuk dengan PIN 6 digit.</p>
+
+        <form id="auth-form" novalidate>
+          <div id="setup-fields" hidden>
+            <label class="field-label" for="setup-pin">PIN baru</label>
+            <input id="setup-pin" class="input pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*" aria-describedby="setup-pin-help">
+            <p id="setup-pin-help" class="field-help">6 digit. Jangan bagikan PIN ini.</p>
+
+            <label class="field-label" for="setup-pin-repeat">Ulangi PIN</label>
+            <input id="setup-pin-repeat" class="input pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*">
+          </div>
+
+          <div id="login-fields" hidden>
+            <label class="field-label" for="login-pin">PIN</label>
+            <input id="login-pin" class="input pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*">
+          </div>
+
+          <p id="auth-error" class="field-error" role="alert"></p>
+          <button id="auth-submit" class="btn btn-primary btn-lg btn-block" type="submit">Masuk</button>
+        </form>
+
+        <p id="auth-note" class="small-print"></p>
+        <a class="link-button" href="/">Kembali ke menu</a>
+      </section>
+    </div>
+
+    <div id="dashboard" hidden>
+      <header class="admin-header">
+        <div>
+          <p class="eyebrow">WARUNG PAK BONCI</p>
+          <h1>Kelola warung</h1>
+        </div>
+        <div class="admin-header-actions">
+          <span id="admin-status-pill" class="status-pill is-unknown">
+            <span class="status-dot"></span>
+            <span class="status-text">Memuat</span>
+          </span>
+          <button id="logout" class="btn btn-ghost btn-sm" type="button">Keluar</button>
+        </div>
+      </header>
+      <p class="admin-sync">Perubahan langsung tersimpan. Pembeli melihat status terbaru dalam 60 detik.</p>
+
+      <div id="setup-warning" class="warning-banner" hidden>
+        <strong>Pengaturan warung belum lengkap.</strong>
+        <p>Hubungi pengelola untuk melengkapi. Jangan tampilkan halaman ini ke pembeli.</p>
+        <details>
+          <summary>Lihat yang perlu dilengkapi</summary>
+          <ul id="setup-warning-detail"></ul>
+        </details>
+      </div>
+
+      <section id="status-card" class="status-card is-closed" aria-labelledby="status-label">
+        <div class="status-card-top">
+          <div>
+            <h2 id="status-label" class="status-label">Warung tutup</h2>
+            <p id="status-meta" class="status-meta"></p>
+          </div>
+          <div class="status-actions">
+            <button id="toggle-store" class="btn btn-primary btn-lg" type="button">Buka warung</button>
+            <button id="edit-close" class="btn btn-ghost btn-md" type="button" hidden>Ubah info tutup</button>
+          </div>
+        </div>
+        <div id="status-detail" class="status-detail"></div>
+        <p id="soldout-warning" class="status-warning" hidden>Semua menu habis. Sebaiknya tutup warung.</p>
+      </section>
+
+      <section class="card" aria-labelledby="info-title">
+        <h2 id="info-title">Info di atas menu</h2>
+        <p class="muted">Contoh: besok tutup, buka lagi Jumat.</p>
+        <label class="field-label" for="info-input">Info</label>
+        <input id="info-input" class="input" type="text" maxlength="80" autocomplete="off" placeholder="Tulis info singkat">
+        <div class="field-meta">
+          <span id="info-preview" class="field-help"></span>
+          <span id="info-count" class="counter">0/80</span>
+        </div>
+        <div class="button-row">
+          <button id="save-info" class="btn btn-primary btn-lg" type="button">Simpan info</button>
+          <button id="clear-info" class="btn btn-ghost btn-lg" type="button">Kosongkan info</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="components-title">
+        <h2 id="components-title">Stok bahan</h2>
+        <p class="muted">Tandai bahan yang habis. Menu yang memakai bahan itu otomatis ikut habis.</p>
+        <div id="component-rows" class="switch-list"></div>
+      </section>
+
+      <section class="card" aria-labelledby="items-title">
+        <h2 id="items-title">Menu tanpa stok bahan</h2>
+        <p class="muted">Kerupuk dan minuman tidak ikut stok bahan. Tandai satu per satu kalau habis.</p>
+        <div id="item-rows" class="switch-list"></div>
+      </section>
+
+      <details class="card details-card">
+        <summary>Lihat status semua menu</summary>
+        <div id="all-items" class="all-items"></div>
+      </details>
+
+      <details class="card details-card">
+        <summary>Ubah PIN</summary>
+        <form id="pin-form" novalidate>
+          <label class="field-label" for="current-pin">PIN sekarang</label>
+          <input id="current-pin" class="input pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]*">
+
+          <label class="field-label" for="new-pin">PIN baru</label>
+          <input id="new-pin" class="input pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*">
+          <p class="field-help">6 digit. Hindari angka berulang atau berurutan.</p>
+
+          <label class="field-label" for="repeat-pin">Ulangi PIN baru</label>
+          <input id="repeat-pin" class="input pin-input" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*">
+
+          <p id="pin-error" class="field-error" role="alert"></p>
+          <button id="pin-submit" class="btn btn-primary btn-lg" type="submit">Simpan PIN baru</button>
+        </form>
+      </details>
+
+      <footer class="admin-footer">
+        <span>Mie Ayam Bakso Ceker Pak Bonci</span>
+        <a class="link-button" href="/">Kembali ke menu</a>
+        <span>Versi 1.0 · Tahap 1</span>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="open-dialog" class="modal" aria-labelledby="open-title">
+    <div class="modal-card">
+      <h2 id="open-title">Buka warung?</h2>
+      <p>Saat warung dibuka, semua stok bahan dan menu otomatis tersedia lagi. Pastikan bahan hari ini sudah siap.</p>
+      <div class="modal-actions">
+        <button id="open-confirm" class="btn btn-primary btn-lg" type="button">Buka warung</button>
+        <button id="open-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="close-dialog" class="modal" aria-labelledby="close-title">
+    <form id="close-form" class="modal-card" novalidate>
+      <h2 id="close-title">Tutup warung</h2>
+      <p>Menu tetap bisa dilihat. Pesanan tidak bisa dikirim sampai warung buka lagi.</p>
+
+      <p class="field-label" id="close-reason-label">Alasan tutup</p>
+      <div class="chip-row" role="radiogroup" aria-labelledby="close-reason-label">
+        <label class="chip"><input type="radio" name="close-reason" value="Bahan habis">Bahan habis</label>
+        <label class="chip"><input type="radio" name="close-reason" value="Istirahat">Istirahat</label>
+        <label class="chip"><input type="radio" name="close-reason" value="Acara keluarga">Acara keluarga</label>
+        <label class="chip"><input type="radio" name="close-reason" value="Lainnya">Lainnya</label>
+      </div>
+
+      <label class="field-label" for="close-note">Catatan (opsional)</label>
+      <input id="close-note" class="input" type="text" maxlength="120" autocomplete="off" placeholder="Contoh: bahan habis sejak pagi">
+      <p class="field-help">Wajib diisi kalau memilih Lainnya.</p>
+
+      <label class="field-label" for="close-estimate">Perkiraan buka (opsional)</label>
+      <input id="close-estimate" class="input" type="text" maxlength="60" autocomplete="off" placeholder="Besok pagi, sekitar jam 10">
+
+      <p id="close-error" class="modal-error" role="alert"></p>
+      <div class="modal-actions">
+        <button id="close-confirm" class="btn btn-danger btn-lg" type="submit">Tutup warung</button>
+        <button id="close-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pin-dialog" class="modal" aria-labelledby="pin-dialog-title">
+    <div class="modal-card">
+      <h2 id="pin-dialog-title">Ganti PIN?</h2>
+      <p>Sesi di HP lain akan berakhir. Pastikan PIN baru sudah dicatat.</p>
+      <div class="modal-actions">
+        <button id="pin-confirm" class="btn btn-primary btn-lg" type="button">Ganti PIN</button>
+        <button id="pin-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="wrap noscript">Aktifkan JavaScript untuk mengelola warung.</div>
+  </noscript>
+
+  <script type="module" src="/assets/kelola.js"></script>
+</body>
+</html>

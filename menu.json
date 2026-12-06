@@ -1,0 +1,158 @@
+{
+  "components": [
+    { "id": "mie", "name": "Mie", "sortOrder": 1 },
+    { "id": "ayam", "name": "Ayam", "sortOrder": 2 },
+    { "id": "bakso", "name": "Bakso", "sortOrder": 3 },
+    { "id": "ceker", "name": "Ceker", "sortOrder": 4 },
+    { "id": "pangsit", "name": "Pangsit", "sortOrder": 5 },
+    { "id": "sayur", "name": "Sayur", "sortOrder": 6 }
+  ],
+  "items": [
+    {
+      "id": "mie-ayam",
+      "name": "Mie Ayam Biasa",
+      "description": "Mie lembut, ayam gurih, kuah kaldu panas.",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "sortOrder": 1,
+      "components": [
+        { "id": "mie", "optional": false },
+        { "id": "ayam", "optional": false },
+        { "id": "sayur", "optional": true }
+      ]
+    },
+    {
+      "id": "mie-ayam-bakso",
+      "name": "Mie Ayam Bakso",
+      "description": "Mie ayam plus bakso sapi, kuah kaldu panas.",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "sortOrder": 2,
+      "components": [
+        { "id": "mie", "optional": false },
+        { "id": "ayam", "optional": false },
+        { "id": "bakso", "optional": false },
+        { "id": "sayur", "optional": true }
+      ]
+    },
+    {
+      "id": "mie-ayam-ceker",
+      "name": "Mie Ayam Ceker",
+      "description": "Mie ayam plus ceker empuk yang dimasak lama.",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "sortOrder": 3,
+      "components": [
+        { "id": "mie", "optional": false },
+        { "id": "ayam", "optional": false },
+        { "id": "ceker", "optional": false },
+        { "id": "sayur", "optional": true }
+      ]
+    },
+    {
+      "id": "mie-ayam-bakso-ceker",
+      "name": "Mie Ayam Bakso Ceker",
+      "description": "Paling lengkap: bakso sapi dan ceker empuk.",
+      "price": 12000,
+      "category": "menu",
+      "isAddon": false,
+      "sortOrder": 4,
+      "components": [
+        { "id": "mie", "optional": false },
+        { "id": "ayam", "optional": false },
+        { "id": "bakso", "optional": false },
+        { "id": "ceker", "optional": false },
+        { "id": "sayur", "optional": true }
+      ]
+    },
+    {
+      "id": "ceker",
+      "name": "Ceker",
+      "description": "Ceker empuk, bumbu manis gurih. Bisa dipesan terpisah.",
+      "price": 6000,
+      "category": "tambahan",
+      "isAddon": false,
+      "sortOrder": 1,
+      "components": [
+        { "id": "ceker", "optional": false }
+      ]
+    },
+    {
+      "id": "pangsit",
+      "name": "Pangsit",
+      "description": "Pangsit goreng renyah, isi ayam.",
+      "price": 2000,
+      "category": "tambahan",
+      "isAddon": false,
+      "sortOrder": 2,
+      "components": [
+        { "id": "pangsit", "optional": false }
+      ]
+    },
+    {
+      "id": "bakso",
+      "name": "Bakso",
+      "description": "Bakso sapi. Ditambahkan per mangkuk mie, bukan porsi terpisah.",
+      "price": 3000,
+      "category": "tambahan",
+      "isAddon": true,
+      "sortOrder": 3,
+      "components": [
+        { "id": "bakso", "optional": false }
+      ]
+    },
+    {
+      "id": "kerupuk",
+      "name": "Kerupuk",
+      "description": "Kerupuk renyah untuk pelengkap.",
+      "price": 2000,
+      "category": "tambahan",
+      "isAddon": false,
+      "sortOrder": 4,
+      "components": []
+    },
+    {
+      "id": "es-teh",
+      "name": "Es Teh",
+      "description": "Teh manis dingin, segar.",
+      "price": 3000,
+      "category": "minuman",
+      "isAddon": false,
+      "sortOrder": 1,
+      "components": []
+    },
+    {
+      "id": "es-jeruk",
+      "name": "Es Jeruk",
+      "description": "Jeruk peras dingin, manis asam.",
+      "price": 5000,
+      "category": "minuman",
+      "isAddon": false,
+      "sortOrder": 2,
+      "components": []
+    },
+    {
+      "id": "teh-hangat",
+      "name": "Teh Hangat",
+      "description": "Teh manis hangat.",
+      "price": 3000,
+      "category": "minuman",
+      "isAddon": false,
+      "sortOrder": 3,
+      "components": []
+    },
+    {
+      "id": "jeruk-hangat",
+      "name": "Jeruk Hangat",
+      "description": "Jeruk peras hangat, manis asam.",
+      "price": 5000,
+      "category": "minuman",
+      "isAddon": false,
+      "sortOrder": 4,
+      "components": []
+    }
+  ]
+}

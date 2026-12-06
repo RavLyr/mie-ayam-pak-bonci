@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tiket pesanan · Pak Bonci</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffefd2">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="ticket-page">
+  <main class="ticket-wrap">
+    <a class="ticket-back" href="/">← Kembali ke menu</a>
+
+    <div id="ticket-empty" class="ticket-empty" hidden>
+      <h1>Tiket tidak ditemukan</h1>
+      <p>Tiket tersimpan di HP yang dipakai untuk memesan. Kalau sudah hilang, pesan lagi dari menu.</p>
+      <a class="btn btn-primary btn-lg" href="/">Kembali ke menu</a>
+    </div>
+
+    <article id="ticket" class="ticket" hidden>
+      <header>
+        <p class="eyebrow">TIKET PESANAN</p>
+        <p id="ticket-code" class="ticket-code">#----</p>
+        <h1 id="ticket-name" class="ticket-name"></h1>
+        <p id="ticket-meta" class="ticket-meta"></p>
+      </header>
+
+      <div class="ticket-divider"></div>
+      <div id="ticket-lines"></div>
+
+      <div class="ticket-total">
+        <span>Perkiraan total</span>
+        <strong id="ticket-total">Rp0</strong>
+      </div>
+      <p class="ticket-payment" id="ticket-payment">Bayar setelah total akhir dikonfirmasi. Kurir: bayar dulu sebelum kurir dipesan.</p>
+      <p class="ticket-payment" id="ticket-order-note" hidden></p>
+
+      <div id="ticket-courier" class="ticket-courier" hidden>
+        <h2>Alamat jemput</h2>
+        <p id="ticket-address"></p>
+        <p>Pesan kurir setelah pembayaran dikonfirmasi.</p>
+        <div class="button-row">
+          <button id="copy-address" class="btn btn-ghost btn-sm" type="button">Salin alamat warung</button>
+          <a id="ticket-maps" class="btn btn-ghost btn-sm" href="#" target="_blank" rel="noopener">Buka Google Maps</a>
+        </div>
+      </div>
+
+      <p class="ticket-footer">Tunjukkan halaman ini ke warung.</p>
+    </article>
+
+    <div id="ticket-actions" class="ticket-actions" hidden>
+      <a id="ticket-wa" class="btn btn-primary btn-lg btn-block" href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
+      <p id="ticket-wa-hint" class="small-print" hidden></p>
+      <button id="ticket-copy" class="btn btn-secondary btn-md btn-block" type="button">Salin pesan</button>
+      <button id="ticket-print" class="btn btn-ghost btn-md btn-block" type="button">Cetak</button>
+      <a class="btn btn-ghost btn-md btn-block" href="/bayar">Lihat cara bayar</a>
+      <a class="link-button" href="/">Kembali ke menu</a>
+
+      <details id="ticket-message-box" class="ticket-message-box" hidden>
+        <summary>Lihat teks pesan</summary>
+        <pre id="ticket-message"></pre>
+      </details>
+    </div>
+  </main>
+
+  <noscript>
+    <div class="wrap noscript">Aktifkan JavaScript untuk melihat tiket.</div>
+  </noscript>
+
+  <script type="module" src="/assets/tiket.js"></script>
+</body>
+</html>

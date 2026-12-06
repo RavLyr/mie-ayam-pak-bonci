@@ -1,0 +1,840 @@
+# SPEC — Mie Ayam Bakso Ceker Pak Bonci
+
+Status: Phase 1 implemented. Verified locally; deploy pending real values.
+Last updated: 2026-12-06.
+
+## 1. Summary
+
+A mobile-first web app for a small street-food warung in Indonesia. It answers three questions before a customer messages the warung:
+
+1. Is the warung open right now?
+2. Is the item I want still available?
+3. What is the estimated total?
+
+Customers build a cart, choose pickup or a customer-arranged courier, and send one structured WhatsApp message. The warung confirms availability and the final total in WhatsApp. Payment is cash, static QRIS, or manual transfer. There is no payment gateway and no order database.
+
+The operator uses `/kelola` to open/close the warung, announce temporary closures, and toggle component-level stock. The main cook does not use a smartphone; the operator (son first, then mother) acts as the dispatcher.
+
+## 2. Goals
+
+- Show live open/closed status, closure reason, reopen estimate, and an info banner.
+- Show live menu availability without hardcoding anything in the frontend.
+- Let a customer build an order in under 60 seconds on a phone.
+- Send a structured, readable WhatsApp message with code, name, items, options, notes, and estimated total.
+- Let the operator update status and stock in under 5 seconds per action, with large touch targets.
+- Keep the system small enough for one person to maintain and cheap enough for the Cloudflare free tier.
+- Avoid storing customer PII.
+
+## 3. Non-goals
+
+- No GrabFood, GoFood, or other marketplace integration.
+- No payment gateway, webhook, reconciliation, or payment state.
+- No customer accounts, login, order history, or loyalty.
+- No orders table, order lifecycle, kitchen display, or reservations.
+- No integer stock counts or automatic stock decrement.
+- No automatic open/close schedule.
+- No microservices, Redis, queues, cron jobs, or complex RBAC.
+- No analytics dashboard.
+- No menu/price editor in `/kelola`.
+- No customer phone number, street address, bank account, or full name.
+- No dine-in checkout or table numbers.
+- No autonomous WhatsApp bot in Phase 1.
+
+## 4. Personas and roles
+
+| Role | Description | Needs |
+|---|---|---|
+| Customer | Local customer on a phone, often in a hurry. | Status, stock, price, fast order, clear pickup/courier instructions. |
+| Operator (son) | Sets up the system, handles WhatsApp first, trains mother. | Simple admin, easy menu updates, low maintenance. |
+| Operator (mother) | Non-technical, uses one phone, handles rush hour. | Huge buttons, no jargon, forgiving UI, persistent login. |
+| Cook (father, 64) | Does not use a smartphone. | Receives verbal order + code/name from the operator; no app usage. |
+| Courier | GoSend/GrabExpress/Maxim driver booked by the customer. | Pickup address and map pin; package ready and paid. |
+
+## 5. Glossary
+
+| Term | Meaning |
+|---|---|
+| Warung | The physical food stall. |
+| Store status | Open or closed, with optional closure reason, note, and reopen estimate. |
+| Component | A stock unit: mie, ayam, bakso, ceker, pangsit, sayur. |
+| Menu item | A sellable item: the four mie, ceker, pangsit, bakso add-on, kerupuk, drinks. |
+| Required component | If unavailable, the menu item is not sellable. |
+| Optional component | Does not block the item; sayur is optional for all mie. |
+| Add-on | Bakso only. Attached to a bowl, not a separate cart line. |
+| Standalone | Ceker, pangsit, kerupuk: ordered as their own line. |
+| Pickup | Customer orders online and collects at the warung. |
+| Courier | Customer orders online and books GoSend/GrabExpress/Maxim themselves. |
+| Dine-in | Walk-in only. Not part of online checkout. |
+| Ticket | Customer-facing page showing the order code, items, and total to show at the warung. |
+| Info banner | One optional 80-character announcement shown above the menu, even when open. |
+
+## 6. Menu and stock model
+
+### 6.1 Components
+
+| ID | Label | Required by | Notes |
+|---|---|---|---|
+| `mie` | Mie | All four mie | If out, all mie are unavailable. |
+| `ayam` | Ayam | All four mie | If out, all mie are unavailable. |
+| `bakso` | Bakso | Mie Ayam Bakso, Mie Ayam Bakso Ceker, Bakso add-on | If out, those items are unavailable. |
+| `ceker` | Ceker | Mie Ayam Ceker, Mie Ayam Bakso Ceker, Ceker | If out, those items are unavailable. |
+| `pangsit` | Pangsit | Pangsit | If out, pangsit is unavailable. |
+| `sayur` | Sayur | None (optional) | If out, mie still sells; sayur toggle is disabled. |
+
+### 6.2 Menu items
+
+Prices are in rupiah and confirmed by the owner.
+
+| ID | Name | Price | Category | Required components | Optional | Add-on? |
+|---|---|---:|---|---|---|---|
+| `mie-ayam` | Mie Ayam Biasa | 11,000 | menu | mie, ayam | sayur | no |
+| `mie-ayam-bakso` | Mie Ayam Bakso | 11,000 | menu | mie, ayam, bakso | sayur | no |
+| `mie-ayam-ceker` | Mie Ayam Ceker | 11,000 | menu | mie, ayam, ceker | sayur | no |
+| `mie-ayam-bakso-ceker` | Mie Ayam Bakso Ceker | 12,000 | menu | mie, ayam, bakso, ceker | sayur | no |
+| `ceker` | Ceker | 6,000 | tambahan | ceker | — | no, standalone |
+| `pangsit` | Pangsit | 2,000 | tambahan | pangsit | — | no, standalone |
+| `bakso` | Bakso | 3,000 | tambahan | bakso | — | yes, bowl add-on |
+| `kerupuk` | Kerupuk | 2,000 | tambahan | none | — | no, standalone |
+| `es-teh` | Es Teh | 3,000 | minuman | none | — | no |
+| `es-jeruk` | Es Jeruk | 5,000 | minuman | none | — | no |
+| `teh-hangat` | Teh Hangat | 3,000 | minuman | none | — | no |
+| `jeruk-hangat` | Jeruk Hangat | 5,000 | minuman | none | — | no |
+
+Assumptions confirmed during grilling:
+
+- Ceker Rp6.000 is a separate portion. It can be ordered alone.
+- Pangsit and kerupuk are separate portions.
+- Bakso Rp3.000 is an add-on attached to a bowl, not a standalone line.
+- There is no “tambah mie” or “telur” item.
+- All four mie require mie + ayam. If either is out, all four mie are unavailable.
+
+### 6.3 Availability rules
+
+An item is sellable when all of these are true:
+
+1. `menu_items.is_active = 1` — the item exists in the current menu.
+2. `menu_items.is_available = 1` — the operator has not manually disabled it.
+3. Every required component has `components.is_active = 1` and `components.is_available = 1`.
+
+Optional components do not affect sellability. If sayur is unavailable or inactive:
+
+- The mie item remains sellable.
+- The “Pakai sayur” toggle is disabled and forced off.
+- Checkout notes that the order will be made without sayur.
+
+Component cascading examples:
+
+| Action | Effect |
+|---|---|
+| Ceker out | Mie Ayam Ceker, Mie Ayam Bakso Ceker, and Ceker are unavailable. Other mie and drinks still sell. |
+| Bakso out | Mie Ayam Bakso, Mie Ayam Bakso Ceker, and the Bakso add-on are unavailable. |
+| Mie out | All four mie are unavailable. Ceker, pangsit, kerupuk, and drinks still sell. |
+| Sayur out | All mie still sell; sayur toggle is disabled. |
+| All items unavailable | Banner “Semua menu habis”; checkout blocked. The warung stays open until the operator closes it. |
+
+The operator never toggles each affected item manually. One component toggle cascades.
+
+### 6.4 Menu source of truth
+
+- `menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, component definitions, and item-component links.
+- `npm run menu:sync` validates `menu.json` and upserts it into D1.
+- D1 is the source of truth for current availability and store status.
+- Syncing preserves existing `is_available` values. Removing an item from `menu.json` marks it inactive; it does not delete history.
+- New components and items are inserted with `is_available = 1`. The next “Buka warung” also resets them.
+- Removing a component marks it inactive. Required links to an inactive component make the item unsellable; optional links are treated as unavailable and do not block.
+- `/kelola` does not edit prices or menu structure. Price changes are a deploy-time action by the son.
+
+Shape of `menu.json`:
+
+```json
+{
+  "components": [
+    { "id": "mie", "name": "Mie", "sortOrder": 1 },
+    { "id": "ayam", "name": "Ayam", "sortOrder": 2 },
+    { "id": "bakso", "name": "Bakso", "sortOrder": 3 },
+    { "id": "ceker", "name": "Ceker", "sortOrder": 4 },
+    { "id": "pangsit", "name": "Pangsit", "sortOrder": 5 },
+    { "id": "sayur", "name": "Sayur", "sortOrder": 6 }
+  ],
+  "items": [
+    {
+      "id": "mie-ayam",
+      "name": "Mie Ayam Biasa",
+      "description": "Mie lembut, ayam gurih, kuah kaldu panas.",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "sortOrder": 1,
+      "components": [
+        { "id": "mie", "optional": false },
+        { "id": "ayam", "optional": false },
+        { "id": "sayur", "optional": true }
+      ]
+    }
+  ]
+}
+```
+
+`sortOrder` controls display order within a category. Components with no `sortOrder` fall back to name order. The sync script owns IDs; renaming an ID is a removal plus an addition.
+
+## 7. Store status
+
+### 7.1 Fields
+
+| Field | Type | Rules |
+|---|---|---|
+| `is_open` | boolean | Manual only. Default closed. |
+| `closure_reason` | text | Required when closed by the operator. One of: `Bahan habis`, `Istirahat`, `Acara keluarga`, `Lainnya`. Null only in the initial seeded state. |
+| `closure_note` | text | Optional, max 120 chars. Required when reason is `Lainnya`. |
+| `reopen_estimate` | text | Optional, max 60 chars. Free text, e.g. “Besok pagi, sekitar jam 10”. |
+| `info` | text | Optional, max 80 chars. Shown as a banner even when open. Separate from closure. |
+| `updated_at` | ISO timestamp | Set on every status/stock/info write. |
+| `updated_by` | text | `system`, `admin`, later `bot`. |
+
+### 7.2 Transitions
+
+**Open**
+
+- Operator taps “Buka warung”.
+- Confirmation: “Buka warung dan reset semua stok ke Tersedia?”
+- On confirm:
+  - `is_open = 1`.
+  - Clear `closure_reason`, `closure_note`, `reopen_estimate`.
+  - Set every active component and active menu item to `is_available = 1`.
+  - Set `updated_at` and `updated_by = 'admin'` on every changed row and on `store_status`.
+- `info` is not cleared automatically. The operator can clear it separately.
+
+**Close**
+
+- Operator taps “Tutup warung”.
+- Dialog: reason chip, optional note, optional reopen estimate.
+- On confirm:
+  - `is_open = 0`.
+  - Save reason, note, estimate.
+  - Do **not** reset stock.
+  - Set `updated_at`, `updated_by = 'admin'`.
+
+**Info**
+
+- Operator edits the info field.
+- Max 80 chars.
+- Empty value clears the banner.
+- Does not change `is_open`.
+
+### 7.3 Display rules
+
+- Store status is always visible on the customer page: pill, closure panel, and last-update time.
+- When closed:
+  - Menu and prices remain visible.
+  - “Tambah” buttons are disabled.
+  - Checkout is blocked.
+  - Closure reason, note, and reopen estimate are shown.
+  - A “Tanya warung” WhatsApp link is available.
+- When open but all items are unavailable:
+  - Show “Semua menu habis”.
+  - Disable checkout.
+  - Keep the warung open; the operator may close it manually.
+- Status timestamp is shown as “Diperbarui X lalu”. There is no stale-status warning threshold; the timestamp is the warning.
+- Initial seeded state: the warung starts closed with no closure reason, note, or estimate. The customer page shows the generic “Warung sedang tutup” panel without a reason. The operator's first “Buka warung” starts normal operation.
+
+## 8. Customer experience
+
+### 8.1 Entry and browsing
+
+- `GET /` loads the menu page.
+- The page fetches `/api/v1/menu` on load, on visibility change, and every 60 seconds while visible. Background refreshes update status and availability without clearing the cart.
+- Sections: **Mie**, **Tambahan**, **Minuman**. The internal category key for mie is `menu`.
+- The four mie are shown as individual cards, not a build-your-own builder.
+- Bakso is shown in **Tambahan** as an add-on with a note that it is attached to a bowl. It is not a standalone line.
+- Ceker, pangsit, and kerupuk are normal standalone cards.
+- Each card shows name, description, price, and availability.
+- Sold-out cards show a “Habis” stamp and a disabled button.
+- No prices or menu names are hardcoded in HTML.
+
+### 8.2 Cart rules
+
+| Rule | Value |
+|---|---|
+| Max quantity per line | 10 |
+| Max quantity per item across lines | 10 (sum of all lines with the same `itemId`) |
+| Max total units | 20 |
+| Unit definition | One bowl, one standalone item, or one add-on portion. |
+| Total units formula | Sum of line `qty` + sum of (`qty` × add-on portions) across lines. |
+| Mie lines | Each add creates a new line, so sayur, add-ons, and note can differ between bowls. The line quantity applies the same options to every bowl in that line; it does not merge separate adds. |
+| Non-mie lines | Merge by item ID when there is no per-line customization. At the per-item cap, further adds are blocked. |
+| Sayur | Per bowl, default on. Toggle “Pakai sayur” / “Tanpa sayur”. |
+| Bakso add-on | Per bowl, 0–10 portions. Total add-on portions for a line = line `qty` × portions per bowl. |
+| Line total | `qty` × item price + `qty` × add-on portions × add-on price. |
+| Standalone add-on | Invalid. Bakso only appears in `addons`, never as its own cart line. |
+| Per-bowl note | Optional, max 100 chars. |
+| Order note | Optional, max 120 chars, applies to the whole order. |
+| Persistence | Cart in `localStorage`; no server cart. |
+
+The cart line model:
+
+```json
+{
+  "uid": "client-generated",
+  "itemId": "mie-ayam-bakso-ceker",
+  "qty": 1,
+  "sayur": true,
+  "addons": { "bakso": 1 },
+  "note": "Kuah agak banyak"
+}
+```
+
+Standalone lines omit `sayur` and `addons`. `addons` stores portions per bowl; the line total multiplies by `qty`.
+
+### 8.3 Checkout
+
+Checkout asks only for:
+
+1. **Nama** — required, 2–20 chars, nickname allowed. Letters, spaces, apostrophes, dots, and hyphens only; no digits, so a phone number cannot be entered here.
+2. **Tipe** — required:
+   - **Ambil sendiri** (pickup).
+   - **Kurir instan** (customer books GoSend/GrabExpress/Maxim).
+3. **Catatan pesanan** — optional, max 120 chars. Helper: “Jangan tulis alamat atau nomor HP di sini.”
+
+Checkout does **not** ask for:
+
+- Phone number.
+- Customer address.
+- Bank account.
+- Table number.
+- Pickup time or scheduled slot.
+- Dine-in.
+
+Dine-in is walk-in only. The customer checks the menu/stock and comes to the warung.
+
+### 8.4 Checkout re-validation
+
+On “Kirim lewat WhatsApp”:
+
+1. Re-fetch `/api/v1/menu`.
+2. Validate store status, item availability, component availability, prices, quantity limits, and that no add-on item appears as a standalone line.
+3. If the re-fetch fails, block checkout and offer “Coba lagi”; keep the cart intact.
+4. If the store just closed:
+   - Block checkout.
+   - Show the current status and a “Tanya warung” link.
+5. If items or add-ons just sold out:
+   - List the affected lines.
+   - Offer “Bereskan pesanan” to remove unavailable lines and zero unavailable add-ons.
+   - Do not silently send an order with unavailable items.
+6. If sayur just sold out:
+   - Force the affected bowls to “tanpa sayur”.
+   - Show a notice; no confirmation needed.
+7. Recompute the estimated total from fresh prices.
+8. If valid, generate the order and show the confirmation view.
+
+### 8.5 Order code and ticket
+
+- A 4-character code is generated in the browser at checkout, e.g. `#A7K2`.
+- Alphabet excludes ambiguous characters: no `0`, `O`, `1`, `I`.
+- The code is not stored in D1.
+- The code appears in the WhatsApp message and on the ticket.
+- The ticket is stored in `sessionStorage` and shown at `/tiket`.
+- The cart is cleared when the confirmation view is shown; the ticket remains. “Pesan lagi” returns to an empty cart.
+- The ticket contains: code, nickname, type, created time, item lines, sayur, add-ons, notes, estimated total, payment note, and courier pickup info if applicable.
+- The ticket says: “Tunjukkan halaman ini ke warung.”
+- The ticket is readable at arm's length: large code, large item text.
+
+### 8.6 WhatsApp handoff
+
+- The primary action opens `https://wa.me/[WA_NUMBER]?text=<encoded message>`.
+- Encode the entire message with `encodeURIComponent`; the `#` in the order code must become `%23`, and newlines must survive.
+- The message is always visible on the confirmation screen.
+- “Salin pesan” copies the exact message for in-app browsers where `wa.me` fails.
+- “Buka WhatsApp” is disabled if `WA_NUMBER` is not configured; the copy button remains.
+- The order is **not** considered sent until the customer presses Send inside WhatsApp. The UI must say this explicitly.
+- The warung replies with availability and the final total. Payment happens after that.
+
+### 8.7 Payment
+
+- Methods: cash, static QRIS, manual transfer.
+- `/bayar` shows the static QRIS image and instructions.
+- No amount is hardcoded; the customer pays the final total confirmed by the warung.
+- Transfer account details are sent manually in WhatsApp; they are not stored in the app.
+- Pickup: pay at the warung (cash/QRIS) or transfer after confirmation.
+- Courier: pay by transfer/QRIS **before** booking the courier. Send proof in WhatsApp.
+- No payment state is stored in the app.
+
+### 8.8 Courier flow
+
+1. Customer chooses “Kurir instan”.
+2. Customer sends the order to the warung.
+3. Warung confirms availability and final total.
+4. Customer pays by transfer/QRIS and sends proof.
+5. Warung confirms payment.
+6. Customer books GoSend/GrabExpress/Maxim.
+7. Customer copies the warung's pickup address and map pin from the confirmation/ticket:
+   - “Salin alamat warung”.
+   - “Buka Google Maps”.
+8. Customer sends the driver to the warung.
+9. Warung hands over the paid package.
+
+The app does not book the courier, calculate ongkir, or track the driver.
+
+## 9. Operator experience (`/kelola`)
+
+### 9.1 Authentication
+
+- First visit: create a 6-digit PIN. Setup is available only while no PIN exists.
+- Reject trivial PINs: all identical digits, `123456`, and ascending/descending sequences.
+- Later visits: enter the PIN.
+- Session: HttpOnly cookie, 7 days, path `/api/v1/admin`.
+- Logout button always available. Logout clears the cookie and rotates the session secret, so the old token cannot be replayed.
+- Change PIN requires the current PIN and a new PIN; changing the PIN rotates the session secret and invalidates all other sessions.
+- Rate limit: 5 failed attempts per 15 minutes per IP. Lockout: 15 minutes. The counter is updated atomically, so parallel requests cannot exceed the budget. Wrong current PINs on the change-PIN form use a separate `pin:<ip>` bucket with the same limit. Expired windows reset on the next attempt; rows older than 24 hours can be pruned opportunistically.
+- The rate-limit key is `CF-Connecting-IP` only when Cloudflare populated `request.cf`; otherwise all requests share the `local` bucket.
+- No accounts, usernames, roles, or per-person permissions. `updated_by` is `admin` for all operator actions.
+- Deploy and set the PIN immediately. Until it is set, anyone who finds `/kelola` can claim it. The URL is not a secret.
+
+### 9.2 Dashboard
+
+The dashboard contains four cards:
+
+1. **Status warung**
+   - Big state: “Warung buka” or “Warung tutup”.
+   - Last update time and actor.
+   - Primary button: “Tutup warung” or “Buka warung”.
+   - When closed: reason, note, reopen estimate.
+2. **Info**
+   - One text input, max 80 chars.
+   - Save and clear buttons.
+   - Preview: the text itself, or “Belum ada info di atas menu.” when empty.
+3. **Stok bahan**
+   - One row per component: Mie, Ayam, Bakso, Ceker, Pangsit, Sayur.
+   - Large switch per row.
+   - Impact text: which items will be affected.
+   - Example: “Ceker habis → Mie Ayam Ceker, Mie Ayam Bakso Ceker, Ceker ikut habis.”
+   - Toggle applies immediately; toast confirms with an “Urungkan” action.
+4. **Menu tanpa stok bahan**
+   - Kerupuk and all drinks.
+   - Large switch per item.
+   - These items have no component dependency, so they need their own toggle.
+
+A collapsible “Lihat status semua menu” section lists every item with Tersedia/Habis and the reason (e.g., “Ceker habis”).
+
+### 9.3 Close dialog
+
+- Reason chips: Bahan habis, Istirahat, Acara keluarga, Lainnya.
+- Note: optional, max 120 chars; required if Lainnya.
+- Reopen estimate: optional, max 60 chars.
+- Confirm button: “Tutup warung”.
+- Cancel returns without changes.
+
+### 9.4 Open confirmation
+
+- Title: “Buka warung?”.
+- Copy: “Saat warung dibuka, semua stok bahan dan menu otomatis tersedia lagi. Pastikan bahan hari ini sudah siap.”
+- Confirm button: “Buka warung”.
+- Cancel returns without changes.
+
+### 9.5 What `/kelola` does not do
+
+- No price editor.
+- No add/remove menu items.
+- No add/remove components.
+- No order list.
+- No analytics.
+- No customer data.
+
+Menu and price changes go through `menu.json` + `npm run menu:sync`.
+
+## 10. Data model
+
+### 10.1 Tables
+
+**`components`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT PK | `mie`, `ayam`, `bakso`, `ceker`, `pangsit`, `sayur` |
+| `name` | TEXT NOT NULL | Display label |
+| `is_available` | INTEGER 0/1 | Daily stock |
+| `is_active` | INTEGER 0/1 | Exists in current menu |
+| `sort_order` | INTEGER | Display order |
+| `updated_at` | TEXT | ISO timestamp |
+| `updated_by` | TEXT | `system`, `admin`, `menu-sync`, later `bot` |
+
+**`menu_items`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | TEXT PK | Kebab-case, e.g. `mie-ayam-bakso-ceker` |
+| `name` | TEXT NOT NULL | Display name |
+| `description` | TEXT | Short appetizing description |
+| `price` | INTEGER | Rupiah, no decimals |
+| `category` | TEXT | `menu`, `tambahan`, `minuman` |
+| `is_addon` | INTEGER 0/1 | Bakso only |
+| `is_available` | INTEGER 0/1 | Manual item-level stock |
+| `is_active` | INTEGER 0/1 | Exists in current menu |
+| `sort_order` | INTEGER | Display order |
+| `updated_at` | TEXT | ISO timestamp |
+| `updated_by` | TEXT | Same convention |
+
+**`menu_item_components`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `menu_item_id` | TEXT FK | `menu_items.id` |
+| `component_id` | TEXT FK | `components.id` |
+| `is_optional` | INTEGER 0/1 | Sayur is optional for all mie |
+| PK | (`menu_item_id`, `component_id`) | One link per pair |
+
+**`store_status`** — exactly one row, `id = 1`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER PK | Always 1 |
+| `is_open` | INTEGER 0/1 | Manual |
+| `closure_reason` | TEXT | Chip value |
+| `closure_note` | TEXT | Optional |
+| `reopen_estimate` | TEXT | Optional free text |
+| `info` | TEXT | Optional banner, max 80 |
+| `updated_at` | TEXT | ISO timestamp |
+| `updated_by` | TEXT | Actor |
+
+The migration seeds this row with `id = 1`, `is_open = 0`, null closure fields, and `updated_by = 'system'`. Any admin write (status, info, component, or item) also updates this row's `updated_at` and `updated_by` as the global state timestamp, in addition to the changed row. Use a D1 batch so the two writes succeed or fail together.
+
+**`settings`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret` |
+| `value` | TEXT | Stored value |
+| `updated_at` | TEXT | ISO timestamp |
+
+**`login_attempts`**
+
+| Column | Type | Notes |
+|---|---|---|
+| `ip` | TEXT PK | `CF-Connecting-IP` when `request.cf` is present, otherwise `local`; change-PIN failures use `pin:<ip>` |
+| `count` | INTEGER | Failures in the current window |
+| `first_attempt_at` | TEXT | Window start |
+| `locked_until` | TEXT | Nullable |
+
+All timestamps are UTC ISO 8601 strings. The UI renders them in the device's local time (WIB on the warung's phones). Relative labels (“Diperbarui 5 menit lalu”) are computed from the server timestamp, not from a stored display string.
+
+### 10.2 Phase 2 planned tables (not Phase 1)
+
+- `menu_aliases` — Phase 2b, only if the bot parses free text. Columns: `id`, `target_type` (`item`/`component`), `target_id`, `alias`, `created_at`. Deferred because Phase 2a receives structured order summaries and the user directs the bot.
+- `order_drafts` — optional later, only if the bot needs to hold a draft before confirmation. Columns: `id`, `code`, `payload_json`, `status`, `created_at`. Not Phase 1; WhatsApp remains the order record.
+- `bot_tokens` — optional if multiple tokens/scopes are needed. Phase 2a can store one hashed token in `settings`.
+
+## 11. API
+
+Base path: `/api/v1`. All responses are JSON with `Cache-Control: no-store`.
+
+### 11.1 Public
+
+**`GET /api/v1/health`**
+
+```json
+{ "ok": true, "time": "2026-12-05T10:00:00.000Z" }
+```
+
+**`GET /api/v1/menu`**
+
+Returns store status, computed item availability, public config, and meta flags.
+
+```json
+{
+  "store": {
+    "isOpen": true,
+    "closureReason": null,
+    "closureNote": null,
+    "reopenEstimate": null,
+    "info": "Besok tutup, buka lagi Jumat.",
+    "updatedAt": "2026-12-05T10:00:00.000Z"
+  },
+  "items": [
+    {
+      "id": "mie-ayam",
+      "name": "Mie Ayam Biasa",
+      "description": "Mie lembut, ayam gurih, kuah kaldu panas.",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "available": true,
+      "components": [
+        { "id": "mie", "name": "Mie", "optional": false, "available": true },
+        { "id": "ayam", "name": "Ayam", "optional": false, "available": true },
+        { "id": "sayur", "name": "Sayur", "optional": true, "available": false }
+      ]
+    }
+  ],
+  "meta": {
+    "allSoldOut": false,
+    "openForOrders": true,
+    "serverTime": "2026-12-05T10:00:00.000Z"
+  },
+  "config": {
+    "stallName": "Mie Ayam Bakso Ceker Pak Bonci",
+    "waNumber": "[WA_NUMBER]",
+    "waConfigured": false,
+    "stallAddress": "[STALL_ADDRESS]",
+    "stallAddressConfigured": false,
+    "mapsUrl": "[MAPS_URL]",
+    "mapsConfigured": false
+  }
+}
+```
+
+Notes:
+
+- `available` is computed server-side from item and component stock only.
+- Only active items are returned, in `sort_order`; components are returned in `sort_order`.
+- Inactive components are omitted from `components`; a required inactive component makes the item unavailable.
+- `openForOrders` is `store.isOpen && at least one item available`. The frontend disables add buttons and checkout when it is false, even if individual items are still in stock.
+- The frontend must not reimplement availability logic; it renders the server result.
+- The example shows an unconfigured deployment. Configured deployments return real values and `true`; placeholder tokens such as `[WA_NUMBER]` are detected and reported as `false`.
+- `waConfigured` is true only when `WA_NUMBER` is digits-only with a country code and is not a placeholder. `stallAddressConfigured` and `mapsConfigured` are true only when their values are non-empty and not placeholders; `mapsConfigured` also requires an `https://` URL.
+
+### 11.2 Admin
+
+All admin endpoints except `session`, `setup`, `login`, and `logout` require a valid session cookie.
+
+| Method | Path | Body | Result |
+|---|---|---|---|
+| GET | `/admin/session` | — | `{ configured, authenticated, pinUpdatedAt }` |
+| POST | `/admin/setup` | `{ pin }` | Sets PIN + session cookie; 409 if already configured |
+| POST | `/admin/login` | `{ pin }` | Session cookie; 401 bad PIN; 429 locked |
+| POST | `/admin/logout` | — | Clears cookie and revokes all sessions |
+| GET | `/admin/state` | — | Full admin state + config |
+| POST | `/admin/store/open` | — | Resets stock, opens store, returns state |
+| POST | `/admin/store/close` | `{ reason, note, reopenEstimate }` | Closes store, returns state |
+| PATCH | `/admin/store/info` | `{ info }` | Updates banner, returns state |
+| PATCH | `/admin/components/:id` | `{ available: boolean }` | Toggles component, returns state |
+| PATCH | `/admin/items/:id` | `{ available: boolean }` | Toggles item, returns state |
+| POST | `/admin/pin` | `{ currentPin, newPin }` | Rotates PIN + session secret, returns new cookie; 429 after 5 wrong current PINs in 15 minutes |
+
+All non-GET admin requests must send an `Origin` header matching the deployment origin. Missing or mismatched origins return `403 forbidden_origin`.
+
+Admin state shape:
+
+```json
+{
+  "store": { "isOpen": false, "closureReason": "Bahan habis", "closureNote": "Ceker habis", "reopenEstimate": "Besok pagi", "info": null, "updatedAt": "...", "updatedBy": "admin" },
+  "components": [
+    { "id": "ceker", "name": "Ceker", "isAvailable": false, "updatedAt": "...", "updatedBy": "admin" }
+  ],
+  "items": [
+    {
+      "id": "mie-ayam-ceker",
+      "name": "Mie Ayam Ceker",
+      "price": 11000,
+      "category": "menu",
+      "isAddon": false,
+      "isAvailable": true,
+      "available": false,
+      "components": [
+        { "id": "ceker", "name": "Ceker", "optional": false, "available": false }
+      ],
+      "updatedAt": "...",
+      "updatedBy": "admin"
+    }
+  ],
+  "meta": { "allSoldOut": false, "openForOrders": false },
+  "config": { "...": "same as public config" }
+}
+```
+
+The admin state returns active components and items in `sort_order`. `isAvailable` is the raw row value; `available` is the computed sellability. `config` matches the public config.
+
+### 11.3 Error format
+
+```json
+{ "error": { "code": "invalid_pin", "message": "PIN harus 6 digit." } }
+```
+
+Status codes: 200, 400, 401, 403, 404, 409, 413, 415, 429, 500.
+
+### 11.4 Phase 2 planned API (not Phase 1)
+
+- `POST /api/v1/bot/status` — Bearer token, scoped `status:write`. Body: `{ isOpen, closureReason, closureNote, reopenEstimate, info }`.
+- `PATCH /api/v1/bot/components/:id` — Bearer token, scoped `stock:write`. Body: `{ available }`.
+- `PATCH /api/v1/bot/items/:id` — Bearer token, scoped `stock:write`. Body: `{ available }`.
+- `POST /api/v1/bot/inbound` — normalized command: `{ action, target, value, source, rawText }`. Returns the applied result and a human-readable summary.
+- All bot writes set `updated_by = 'bot'` and `updated_at`.
+- The bot never connects directly to D1. It goes through the API so validation and audit stay in one place.
+- Phase 2a does not parse free text; the user translates the mother's voice note into a command. Aliases are Phase 2b.
+
+## 12. WhatsApp templates
+
+Style: warm, structured, no emoji, everyday Indonesian. No em dashes; use `=` between item and price. The customer sends these; the warung replies manually.
+
+“Halo, Bu” is used because the warung is run by the mother. The son may receive orders first during the transition and forward them; the greeting stays correct for the customer's relationship with the warung.
+
+### 12.1 Pickup order
+
+```text
+Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
+
+Kode: #A7K2
+Nama: Budi
+Tipe: Ambil sendiri
+
+Pesanan:
+1. Mie Ayam Bakso Ceker x1 = Rp12.000
+   Sayur: pakai
+   Tambahan: Bakso x1 = Rp3.000
+   Catatan: kuah agak banyak
+2. Es Teh x2 = Rp6.000
+
+Perkiraan total: Rp21.000
+
+Saya bayar di warung atau transfer setelah total akhir dikonfirmasi. Tolong cek dulu ketersediaan menunya. Terima kasih.
+```
+
+### 12.2 Courier order
+
+```text
+Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
+
+Kode: #A7K2
+Nama: Budi
+Tipe: Kurir instan (saya pesan sendiri)
+
+Pesanan:
+1. Mie Ayam Bakso Ceker x1 = Rp12.000
+   Sayur: pakai
+   Tambahan: Bakso x1 = Rp3.000
+   Catatan: kuah agak banyak
+2. Es Teh x2 = Rp6.000
+
+Perkiraan total: Rp21.000
+Belum termasuk ongkir.
+
+Saya akan bayar lewat transfer/QRIS sebelum memesan kurir. Tolong konfirmasi total akhir dan ketersediaan menunya. Terima kasih.
+```
+
+### 12.3 General inquiry when closed
+
+```text
+Halo, Bu. Saya lihat warung sedang tutup. Boleh tanya kira-kira buka lagi kapan? Terima kasih.
+```
+
+### 12.4 Payment proof
+
+```text
+Halo, Bu. Saya sudah bayar untuk pesanan #A7K2.
+
+Nama: Budi
+Total: Rp21.000
+Metode: QRIS / transfer
+Bukti: (lampirkan tangkapan layar)
+
+Terima kasih.
+```
+
+### 12.5 Warung reply templates (manual)
+
+```text
+Halo, pesanan #A7K2 sudah kami terima. Total akhir Rp21.000. Bayar lewat QRIS/transfer, lalu kirim bukti ya. Untuk kurir, tolong pesan kurir setelah pembayaran dikonfirmasi.
+```
+
+```text
+Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie Ayam Bakso atau Mie Ayam Biasa? Totalnya saya sesuaikan.
+```
+
+## 13. Validation and edge cases
+
+| Case | Behavior |
+|---|---|
+| Store closed | Menu visible; add buttons disabled; checkout blocked; show closure reason/estimate; WA inquiry link. |
+| All items sold out | Banner; checkout blocked; store stays open; operator can close manually. |
+| Item sells out during checkout | Re-fetch catches it; list affected lines; require “Bereskan pesanan” before sending. |
+| Sayur sells out during checkout | Force “tanpa sayur”; show notice; do not block. |
+| Add-on bakso sells out | Zero the add-on; list it; require confirmation before sending. |
+| Price changed while cart open | Re-fetch; recompute; show new total; if the change is unexpected, the customer can cancel. |
+| Item removed from menu | Treated as unavailable; remove from cart after confirmation. |
+| Quantity > 10 per line or per item | Clamp or block; toast explains the limit. |
+| Total units > 20 | Block the add; toast explains the limit. |
+| Name empty or < 2 chars | Inline error; do not send. |
+| Name > 20 chars | Inline error; do not send. |
+| Name contains digits | Inline error; prevents phone numbers in the name field. |
+| Menu re-fetch fails at checkout | Block checkout; show “Coba lagi”; keep the cart. |
+| Note > 100 chars (per bowl) | Input maxlength; server-side validation if ever posted. |
+| Order note > 120 chars | Input maxlength. |
+| `wa.me` fails | Message remains visible; “Salin pesan” works; “Buka WhatsApp” can be retried. |
+| Clipboard unavailable | Select the message text and show “Salin manual”; the message stays visible. |
+| WA number not configured | “Buka WhatsApp” disabled; copy works; operator sees a setup warning in `/kelola`. |
+| Stall address/maps not configured | Courier card shows “Alamat warung belum diatur”; copy/maps disabled; operator sees a setup warning. |
+| Duplicate orders | 4-char code helps the warung distinguish; no deduplication server-side. |
+| Status stale | Refreshed every 60 seconds while visible; timestamp shown; checkout always re-fetches. |
+| PIN lost | Recovery procedure in `docs/OPERATIONS.md`; requires D1 access. |
+| Phone lost | Change PIN from another device; all old sessions invalidated. |
+| Bot misparses (Phase 2) | Phase 2a has no autonomous parsing; the user issues commands. |
+
+## 14. Non-functional requirements
+
+- **Performance:** first meaningful menu render under 2 s on a mid-range phone and 4G; static assets cached; API response under 300 ms typical.
+- **Browser support:** current Chrome, Safari, Firefox, and Edge on mobile and desktop; ES2020; no Internet Explorer. Clipboard falls back to manual selection when the API is unavailable.
+- **Size:** no framework bundle; CSS + JS small enough to load quickly on mobile data.
+- **Accessibility:** WCAG 2.1 AA contrast; labels on inputs; focus visible; keyboard operable; `aria-live` for cart/status updates; 44 px customer targets; 56 px admin targets; reduced-motion support.
+- **Security:** prepared SQL; HttpOnly cookie; SameSite=Lax; Secure on HTTPS; HSTS on HTTPS; required same-origin `Origin` on state-changing admin requests; atomic PIN rate limit with a separate change-PIN bucket; logout revokes sessions; constant-time hash comparison; no secrets in client; no PII logs; CSP restricted to self; `X-Content-Type-Options: nosniff`; `Referrer-Policy: same-origin`; `frame-ancestors 'none'`; dynamic text rendered with `textContent`, not `innerHTML`.
+- **Privacy:** nickname + order only; no phone/address/bank; no analytics that collect PII.
+- **Reliability:** D1 is the single runtime store; no queue; graceful error states; WhatsApp copy fallback.
+- **Cost:** Cloudflare Workers free tier + D1 free tier (500 MB, 7-day Time Travel). No paid services in Phase 1.
+- **Maintainability:** one Worker, six source modules, plain HTML/CSS/JS, one migration, one menu sync script.
+
+## 15. Acceptance criteria (Phase 1)
+
+1. A customer on a 360 px viewport can see store status, info banner, menu sections, prices, and sold-out badges.
+2. The frontend renders menu and status only from `/api/v1/menu`; no menu names, prices, or status are hardcoded.
+3. A customer can add a mie, toggle sayur, add bakso, add a note, and see the line total update.
+4. A customer can add standalone ceker/pangsit/kerupuk and drinks.
+5. Quantity limits: 10 per item, 20 total units; attempts beyond the limit are blocked with a clear message.
+6. Checkout requires a 2–20 char nickname and a type (pickup/courier); no phone/address/table fields exist.
+7. Checkout re-fetches the menu; closed store, all-sold-out, and sold-out lines are handled without sending an invalid order.
+8. The WhatsApp message matches the templates and includes code, nickname, type, items, options, notes, estimate, and payment note.
+9. The confirmation screen shows the message, a working `wa.me` link when configured, and a copy button.
+10. The ticket page shows a large code, name, items, options, notes, estimate, and courier pickup info.
+11. The operator can create a PIN, log in, remain logged in for 7 days, log out, and change the PIN.
+12. PIN attempts are limited to 5 per 15 minutes per IP.
+13. The operator can open/close the warung with reason, note, and reopen estimate.
+14. Opening resets all stock; closing preserves stock.
+15. The operator can set/clear an 80-char info banner.
+16. The operator can toggle each component and see which items are affected; dependent items update without individual toggles.
+17. The operator can toggle kerupuk and drinks, which have no component dependency.
+18. When all items are unavailable, the customer sees a banner and checkout is blocked; the store is not auto-closed.
+19. No customer phone number, address, bank account, or full name is requested or stored.
+20. `npm run check` passes and the mobile flow is manually verified.
+
+## 16. Phase plan
+
+### Phase 1 — this build
+
+- Customer menu, cart, checkout, WA message, ticket, `/bayar`.
+- `/kelola`: PIN, status, info, component stock, item stock for items without components.
+- `menu.json` + sync script.
+- D1 schema, migrations, deployment docs.
+
+### Phase 2a — internal relay
+
+- Customer orders still go to the son's WhatsApp number.
+- Son listens to the mother's voice notes and issues commands to Hermes.
+- Hermes (local) relays structured order summaries to the mother and applies status/stock updates through a scoped API token.
+- No autonomous voice parsing.
+- No aliases.
+- No customer-facing bot.
+- WhatsApp gateway/provider still undecided; official provider preferred over a personal-number bridge.
+
+### Phase 2b — autonomous assistant
+
+- Add `menu_aliases` and free-text parsing for informal Indonesian/Javanese updates.
+- Optional `order_drafts` if the bot needs a draft lifecycle.
+- Customer-facing inquiries (“ceker ada?”) if a public number is added.
+- Official WhatsApp Cloud API or a stable provider.
+- Evaluate whether the bot can parse voice notes directly.
+
+## 17. Open items
+
+- Real `[WA_NUMBER]` for orders.
+- Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.)
+- Static QRIS image (replace the placeholder).
+- Hero photo from the owner; fallback is a typographic/illustrated hero.
+- Choose the Phase 2 WhatsApp gateway/provider.
+- Decide whether Hermes stays local or moves to a small VPS.
+- Decide whether “tambah mie” or “telur” will be added later (not now).

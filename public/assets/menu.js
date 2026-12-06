@@ -1,0 +1,361 @@
+// Customer page: status, menu rendering, and wiring to the cart.
+
+import { addItem, initCart, setMenu } from './cart.js';
+import { Rp, clear, el, fetchJson, timeAgo, toast } from './util.js';
+
+const GROUPS = [
+  { key: 'menu', title: 'Mie', note: 'Pilih mie, atur sayur, tambah bakso.' },
+  { key: 'tambahan', title: 'Tambahan', note: 'Lauk dan pelengkap.' },
+  { key: 'minuman', title: 'Minuman', note: 'Dingin atau hangat.' }
+];
+
+const REFRESH_MS = 60000;
+
+let currentMenu = null;
+let lastGroups = '';
+let refreshing = false;
+
+initCart();
+initHeroPhoto();
+document.getElementById('menu-retry')?.addEventListener('click', () => load());
+document.getElementById('menu-groups')?.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-add]');
+  if (!button) return;
+  addItem(button.dataset.add);
+});
+
+load();
+startRefresh();
+
+async function load({ background = false } = {}) {
+  if (refreshing) return;
+  if (background && document.visibilityState !== 'visible') return;
+
+  refreshing = true;
+  const loading = document.getElementById('menu-loading');
+  const failure = document.getElementById('menu-error');
+  if (!background) {
+    if (loading) loading.hidden = false;
+    if (failure) failure.hidden = true;
+  }
+
+  try {
+    const data = await fetchJson('/api/v1/menu');
+    const groups = groupsSignature(data);
+    const groupsChanged = groups !== lastGroups;
+    lastGroups = groups;
+
+    currentMenu = data;
+    setMenu(data, { renderCart: !isCartOpen() });
+    render(data, { groups: groupsChanged });
+    if (loading) loading.hidden = true;
+    if (failure) failure.hidden = true;
+  } catch (problem) {
+    if (!background) {
+      if (loading) loading.hidden = true;
+      if (failure) failure.hidden = false;
+      const text = document.getElementById('menu-error-text');
+      if (text) {
+        text.textContent = problem.status
+          ? 'Menu gagal dimuat. Coba lagi.'
+          : 'Tidak tersambung. Periksa koneksi lalu coba lagi.';
+      }
+      const pill = document.getElementById('header-status');
+      if (pill) {
+        clear(pill);
+        pill.className = 'status-pill is-unknown';
+        pill.appendChild(el('span', 'status-dot'));
+        pill.appendChild(el('span', 'status-text', 'Gagal'));
+      }
+    }
+  } finally {
+    refreshing = false;
+  }
+}
+
+function startRefresh() {
+  window.setInterval(() => load({ background: true }), REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') load({ background: true });
+  });
+  window.addEventListener('online', () => load({ background: true }));
+}
+
+function isCartOpen() {
+  return Boolean(document.getElementById('cart-drawer')?.open);
+}
+
+function groupsSignature(menu) {
+  return JSON.stringify({
+    open: menu.store.isOpen,
+    items: menu.items.map((item) => [
+      item.id,
+      item.name,
+      item.description,
+      item.price,
+      item.category,
+      item.isAddon,
+      item.available,
+      item.components.map((component) => [
+        component.id,
+        component.optional,
+        component.available
+      ])
+    ])
+  });
+}
+
+function render(menu, { groups = true } = {}) {
+  renderStatus(menu);
+  renderInfo(menu);
+  renderClosure(menu);
+  renderMenuStatus(menu);
+  if (groups) renderGroups(menu);
+  renderFooter(menu);
+  wireWhatsApp(menu);
+}
+
+function renderStatus(menu) {
+  const open = menu.store.isOpen;
+  const pill = document.getElementById('header-status');
+  if (pill) {
+    clear(pill);
+    pill.className = `status-pill ${open ? 'is-open' : 'is-closed'}`;
+    pill.appendChild(el('span', 'status-dot'));
+    pill.appendChild(el('span', 'status-text', open ? 'Buka' : 'Tutup'));
+  }
+
+  const line = document.getElementById('hero-status');
+  if (line) {
+    const updated = menu.store.updatedAt
+      ? `Diperbarui ${timeAgo(menu.store.updatedAt)}`
+      : 'Baru saja diperbarui';
+    if (open) {
+      line.textContent = `Buka sekarang · ${updated}`;
+      line.className = 'hero-status is-open';
+    } else {
+      const reason = menu.store.closureReason
+        ? ` · ${menu.store.closureReason}`
+        : '';
+      line.textContent = `Tutup${reason} · ${updated}`;
+      line.className = 'hero-status is-closed';
+    }
+  }
+}
+
+function renderInfo(menu) {
+  const banner = document.getElementById('info-banner');
+  const text = document.getElementById('info-text');
+  if (!banner || !text) return;
+  if (menu.store.info) {
+    text.textContent = menu.store.info;
+    banner.hidden = false;
+  } else {
+    banner.hidden = true;
+  }
+}
+
+function renderClosure(menu) {
+  const panel = document.getElementById('closure-panel');
+  if (!panel) return;
+  if (menu.store.isOpen) {
+    panel.hidden = true;
+    return;
+  }
+
+  panel.hidden = false;
+  const title = document.getElementById('closure-title');
+  const detail = document.getElementById('closure-detail');
+  const meta = document.getElementById('closure-meta');
+
+  if (title) title.textContent = 'Warung sedang tutup';
+
+  if (detail) {
+    const parts = [];
+    if (menu.store.closureReason) {
+      parts.push(menu.store.closureReason);
+      if (menu.store.closureNote) parts.push(menu.store.closureNote);
+    } else {
+      parts.push('Belum ada keterangan. Coba tanya warung.');
+    }
+    detail.textContent = parts.join(' · ');
+  }
+
+  if (meta) {
+    const parts = [];
+    if (menu.store.reopenEstimate) {
+      parts.push(`Perkiraan buka: ${menu.store.reopenEstimate}`);
+    }
+    if (menu.store.updatedAt) {
+      parts.push(`Diperbarui ${timeAgo(menu.store.updatedAt)}`);
+    }
+    meta.textContent = parts.join(' · ');
+    meta.hidden = parts.length === 0;
+  }
+}
+
+function renderMenuStatus(menu) {
+  const status = document.getElementById('menu-status');
+  if (!status) return;
+
+  clear(status);
+  if (menu.meta.allSoldOut) {
+    status.hidden = false;
+    status.className = 'menu-status is-warning';
+    status.appendChild(el('strong', '', 'Semua menu habis'));
+    status.appendChild(el('span', '', 'Coba lagi nanti atau tanya warung.'));
+    return;
+  }
+
+  if (!menu.store.isOpen) {
+    status.hidden = false;
+    status.className = 'menu-status is-neutral';
+    status.appendChild(el('strong', '', 'Warung tutup'));
+    status.appendChild(el('span', '', 'Menu tetap bisa dilihat. Pesanan belum bisa dikirim sampai warung buka.'));
+    return;
+  }
+
+  status.hidden = true;
+}
+
+function renderGroups(menu) {
+  const holder = document.getElementById('menu-groups');
+  if (!holder) return;
+  clear(holder);
+
+  if (!menu.items.length) {
+    holder.appendChild(
+      el('p', 'menu-empty', 'Menu belum tersedia. Coba lagi nanti.')
+    );
+    return;
+  }
+
+  for (const group of GROUPS) {
+    const items = menu.items.filter((item) => item.category === group.key);
+    if (!items.length) continue;
+
+    const section = el('section', `menu-group menu-group-${group.key}`);
+    const head = el('div', 'menu-group-head');
+    head.appendChild(el('h3', 'menu-group-title', group.title));
+    head.appendChild(el('p', 'menu-group-note', group.note));
+    section.appendChild(head);
+
+    const grid = el('div', `menu-grid menu-grid-${group.key}`);
+    for (const item of items) {
+      grid.appendChild(renderCard(item, menu));
+    }
+    section.appendChild(grid);
+    if (!menu.store.isOpen) {
+      section.appendChild(
+        el(
+          'p',
+          'menu-group-note menu-group-closed',
+          'Warung tutup. Pesanan belum bisa dikirim.'
+        )
+      );
+    }
+    holder.appendChild(section);
+  }
+}
+
+function renderCard(item, menu) {
+  const card = el('article', 'menu-card');
+  if (!item.available) card.classList.add('is-soldout');
+  if (item.isAddon) card.classList.add('is-addon');
+
+  const head = el('div', 'menu-card-head');
+  head.appendChild(el('h4', 'menu-card-name', item.name));
+  head.appendChild(el('span', 'menu-card-price', Rp(item.price)));
+  card.appendChild(head);
+
+  if (item.description) {
+    card.appendChild(el('p', 'menu-card-desc', item.description));
+  }
+
+  const foot = el('div', 'menu-card-foot');
+  const badge = el('span', 'badge');
+  if (!item.available) {
+    badge.classList.add('badge-soldout');
+    badge.textContent = 'Habis';
+  } else if (item.isAddon) {
+    badge.classList.add('badge-addon');
+    badge.textContent = 'Tambahan';
+  } else if (item.components.some((component) => component.id === 'sayur')) {
+    badge.classList.add('badge-option');
+    badge.textContent = 'Bisa tanpa sayur';
+  }
+  if (badge.textContent) foot.appendChild(badge);
+
+  const button = el('button', 'btn btn-primary btn-md menu-add');
+  button.type = 'button';
+  if (item.isAddon) {
+    button.textContent = 'Pilih di keranjang';
+    button.disabled = true;
+  } else if (!item.available) {
+    button.textContent = 'Habis';
+    button.disabled = true;
+  } else if (!menu.store.isOpen) {
+    button.textContent = 'Tutup';
+    button.disabled = true;
+  } else {
+    button.textContent = 'Tambah';
+    button.dataset.add = item.id;
+  }
+  foot.appendChild(button);
+  card.appendChild(foot);
+  return card;
+}
+
+function renderFooter(menu) {
+  const node = document.getElementById('footer-address');
+  if (!node) return;
+  node.textContent = menu.config.stallAddressConfigured
+    ? menu.config.stallAddress
+    : 'Minta alamat warung lewat WhatsApp.';
+}
+
+function wireWhatsApp(menu) {
+  const message = 'Halo, Bu. Saya mau tanya menu dan stok hari ini.';
+  for (const link of document.querySelectorAll('[data-wa]')) {
+    if (menu.config.waConfigured) {
+      link.href = `https://wa.me/${menu.config.waNumber}?text=${encodeURIComponent(message)}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.classList.remove('is-disabled');
+      link.removeAttribute('aria-disabled');
+    } else {
+      link.href = '#';
+      link.classList.add('is-disabled');
+      link.setAttribute('aria-disabled', 'true');
+    }
+
+    if (!link.dataset.bound) {
+      link.dataset.bound = '1';
+      link.addEventListener('click', (event) => {
+        if (!currentMenu?.config.waConfigured) {
+          event.preventDefault();
+          toast('Nomor WhatsApp warung belum diatur.');
+        }
+      });
+    }
+  }
+}
+
+function initHeroPhoto() {
+  const photo = document.getElementById('hero-photo');
+  const bowl = document.getElementById('hero-bowl');
+  if (!photo || !bowl) return;
+
+  const showPhoto = () => {
+    if (photo.naturalWidth > 0) {
+      photo.hidden = false;
+      bowl.hidden = true;
+    }
+  };
+  if (photo.complete) showPhoto();
+  photo.addEventListener('load', showPhoto);
+  photo.addEventListener('error', () => {
+    photo.hidden = true;
+    bowl.hidden = false;
+  });
+}

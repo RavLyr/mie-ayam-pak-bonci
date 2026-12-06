@@ -1,0 +1,341 @@
+# OPERATIONS — Mie Ayam Bakso Ceker Pak Bonci
+
+How to deploy, configure, update the menu, and recover the warung app.
+
+All commands assume the repository root. Placeholders in angle brackets must be replaced with real values in the deployment environment; never commit them.
+
+## 1. Prerequisites
+
+- Node.js 20 or newer.
+- A Cloudflare account with Workers and D1 enabled.
+- `wrangler` installed as a dev dependency (`npm install`).
+- Access to the WhatsApp number that receives orders.
+- The static QRIS image from the warung's bank/e-wallet app.
+
+## 2. First-time setup
+
+### 2.1 Install
+
+```bash
+npm install
+npx wrangler login
+```
+
+### 2.2 Create the D1 database
+
+```bash
+npx wrangler d1 create noodle-store
+```
+
+Copy the returned `database_id` into `wrangler.jsonc`. A minimal working configuration:
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "noodle-store",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noodle-store",
+      "database_id": "<DATABASE_ID>"
+    }
+  ],
+  "vars": {
+    "STALL_NAME": "Mie Ayam Bakso Ceker Pak Bonci",
+    "WA_NUMBER": "[WA_NUMBER]",
+    "STALL_ADDRESS": "[STALL_ADDRESS]",
+    "MAPS_URL": "[MAPS_URL]"
+  }
+}
+```
+
+`run_worker_first: true` sends every request through the Worker. The Worker handles `/api/*` and forwards everything else to the `ASSETS` binding, which lets it set security headers on HTML and serve `public/404.html` for unmatched paths.
+
+### 2.3 Apply migrations
+
+Local:
+
+```bash
+npx wrangler d1 migrations apply noodle-store --local
+```
+
+Remote:
+
+```bash
+npx wrangler d1 migrations apply noodle-store --remote
+```
+
+### 2.4 Configure public values
+
+Public configuration lives in Worker environment variables (not secrets):
+
+| Variable | Example | Notes |
+|---|---|---|
+| `STALL_NAME` | `Mie Ayam Bakso Ceker Pak Bonci` | Display name. |
+| `WA_NUMBER` | `[WA_NUMBER]` | Digits only, country code, no `+`. |
+| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Pickup address for couriers. |
+| `MAPS_URL` | `[MAPS_URL]` | Google Maps pin link. |
+
+Set them in `wrangler.jsonc` under `vars` (shown above). They are public by design and are served by `/api/v1/menu`; they are not secrets.
+
+If a value is missing, the app degrades gracefully:
+
+- No `WA_NUMBER`: “Buka WhatsApp” is disabled, copy still works, `/kelola` shows a setup warning.
+- No `STALL_ADDRESS` / `MAPS_URL`: courier card shows “Alamat warung belum diatur”, copy/maps disabled.
+- No QRIS image: `/bayar` shows a placeholder and a WhatsApp link.
+
+### 2.5 Sync the menu
+
+```bash
+npm run menu:sync          # local D1
+npm run menu:sync:remote   # remote D1
+```
+
+The script validates `menu.json` against `scripts/menu.schema.json`, then upserts components, items, and links. It preserves `is_available` values.
+
+For a fresh local environment, `npm run setup` runs the local migration and menu sync in one step.
+
+### 2.6 Deploy
+
+```bash
+npm run deploy
+```
+
+### 2.7 Create the admin PIN
+
+1. Open `https://<worker-domain>/kelola`.
+2. The first visit shows the setup screen.
+3. Enter a 6-digit PIN twice. Avoid obvious PINs (`000000`, `123456`, repeated or sequential digits); the app rejects them.
+4. Save the PIN somewhere safe (password manager or a written note kept private). There is no email reset.
+
+The PIN is hashed and stored in D1 `settings`. The session secret is generated at the same time.
+
+Do this immediately after the first deploy. Until the PIN is set, anyone who finds `/kelola` can claim it. Do not share the URL before setup is complete. If someone else claims it, recover through D1 (§5.2) and change the PIN.
+
+### 2.8 Add the QRIS image
+
+Replace `public/assets/qris.png` with the real QRIS image (at least 600×600, high contrast), then redeploy. Never commit a real QRIS image to a public repository; if the repo is public, keep the image in a private deploy step or serve it from a private location.
+
+### 2.9 Add the hero photo
+
+Replace `public/assets/hero.jpg` with the owner's photo (1600×1200 or 1200×1500, warm natural light, under 300 KB), then redeploy. If the photo is absent, the illustrated bowl fallback is used.
+
+## 3. Routine operations
+
+### 3.1 Daily open
+
+1. Open `/kelola` on the phone.
+2. Tap **Buka warung**.
+3. Confirm **Buka warung** in the dialog. This sets every active component and item to available.
+4. If an ingredient is still out, toggle it off immediately after opening.
+5. Update the info banner if there is an announcement.
+
+### 3.2 During service
+
+- Ingredient runs out: open **Stok bahan**, toggle the ingredient off. Dependent menu items update automatically.
+- Kerupuk or a drink runs out: open **Menu tanpa stok bahan**, toggle the item off.
+- Short announcement: edit **Info di atas menu** (max 80 chars) and save.
+- Customer pages refresh status and stock within 60 seconds while visible. Checkout always re-checks before sending.
+- Mistake: use **Urungkan** in the toast immediately after the toggle.
+
+### 3.3 Closing
+
+1. Tap **Tutup warung**.
+2. Pick a reason: Bahan habis, Istirahat, Acara keluarga, Lainnya.
+3. Add a note if needed (required for Lainnya).
+4. Add a reopen estimate if known, e.g. “Besok pagi, sekitar jam 10”.
+5. Confirm.
+
+Closing does **not** reset stock. The next open does.
+
+### 3.4 Multi-day closure
+
+Use the info banner for the announcement and close with reason + reopen estimate. Example banner: “Tutup 3 hari, buka lagi Senin.”
+
+### 3.5 Operator training (first week)
+
+- Bookmark `/kelola` on the home screen and log in once; the session lasts 7 days.
+- Practice open and close with the confirmation dialogs.
+- Practice toggling ceker and sayur; show the customer page impact.
+- Set and clear the info banner.
+- Explain the 15-minute lockout and what to do if the PIN is lost.
+- Keep the son's number handy for recovery.
+
+## 4. Menu and price updates
+
+`menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, and component links.
+
+1. Edit `menu.json`.
+2. Run `npm run menu:sync` locally and check the diff in the app.
+3. Run `npm run menu:sync:remote`.
+4. Redeploy only if the frontend changed; menu data comes from D1.
+
+Rules:
+
+- Do not edit prices in D1 by hand.
+- Removing an item from `menu.json` marks it inactive; it is not deleted.
+- Syncing preserves current `is_available` values.
+- New items need a unique `id`, a category, and component links if they depend on stock.
+- `is_addon` is for items attached to a bowl (bakso). Standalone items must not set it.
+
+### 4.1 Adding a new menu item
+
+```json
+{
+  "id": "mie-ayam-telur",
+  "name": "Mie Ayam Telur",
+  "description": "Mie ayam dengan telur rebus.",
+  "price": 13000,
+  "category": "menu",
+  "isAddon": false,
+  "components": [
+    { "id": "mie", "optional": false },
+    { "id": "ayam", "optional": false },
+    { "id": "sayur", "optional": true }
+  ]
+}
+```
+
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields.
+
+## 5. Admin PIN
+
+### 5.1 Change the PIN
+
+1. Open `/kelola` and log in.
+2. Expand **Ubah PIN**.
+3. Enter the current PIN, the new PIN, and repeat the new PIN.
+4. Save.
+
+Changing the PIN rotates the session secret and logs out every other device.
+
+### 5.2 Forgot the PIN
+
+There is no email or SMS reset. Recovery requires D1 access:
+
+1. Generate a new PIN hash with the same PBKDF2 parameters and a new salt. Use the helper in `scripts/` if present, or run a short Node script with `crypto.pbkdf2Sync`.
+2. Update D1 `settings`:
+   - `pin_hash`
+   - `pin_salt`
+   - `pin_iterations`
+   - `pin_updated_at`
+   - `session_secret` (new random value, to invalidate sessions)
+3. Open `/kelola` and log in with the new PIN.
+
+Example (remote D1):
+
+```bash
+npx wrangler d1 execute noodle-store --remote --command \
+  "UPDATE settings SET value = '<NEW_HASH>' WHERE key = 'pin_hash';"
+```
+
+Repeat for each setting. Do not paste real hashes into committed files.
+
+### 5.3 Lost phone
+
+1. From another device, log in to `/kelola` and change the PIN.
+2. The session secret rotates, so the lost phone is logged out.
+3. If the PIN is unknown, use the D1 recovery procedure.
+
+## 6. Backups
+
+D1 Time Travel keeps 7 days of history on the free tier.
+
+```bash
+# List restore points
+npx wrangler d1 time-travel info noodle-store
+
+# Restore to a timestamp
+npx wrangler d1 time-travel restore noodle-store --timestamp "<ISO-8601>"
+```
+
+Export a logical backup:
+
+```bash
+npx wrangler d1 export noodle-store --remote --output backup-$(date +%F).sql
+```
+
+Backups contain menu data, store status, and settings. They do not contain customer data because none is stored. Treat backups as sensitive: they include the PIN hash and the session secret. Store them privately and delete old copies.
+
+## 7. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Customer page shows “Memuat…” forever | Worker logs; `/api/v1/health`; D1 binding in `wrangler.jsonc`. |
+| Menu is empty | Run `npm run menu:sync:remote`; check `menu_items.is_active`. |
+| Status does not update | Check `/api/v1/menu` response; check D1 `store_status`; check `updated_at`. |
+| “Buka WhatsApp” disabled | `WA_NUMBER` missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
+| Courier address missing | `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
+| QRIS page shows placeholder | `public/assets/qris.png` missing; add and redeploy. |
+| Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
+| Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
+| Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |
+| All menu items show Habis | A shared component (mie/ayam) is off; check **Stok bahan**. |
+
+## 8. Security checklist
+
+- [ ] `WA_NUMBER`, `STALL_ADDRESS`, `MAPS_URL` are real values in deployment config, not placeholders.
+- [ ] No secrets in `wrangler.jsonc`, source, or client code.
+- [ ] PIN is 6 digits and not shared.
+- [ ] Session cookie is `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS.
+- [ ] Rate limit works: 5 failures per 15 minutes per IP, including under parallel requests; wrong current PINs on the change-PIN form are limited too.
+- [ ] Logout revokes the session token; replaying it returns 401.
+- [ ] State-changing admin requests require a same-origin `Origin` header.
+- [ ] Security headers set: CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `frame-ancestors 'none'`, HSTS on HTTPS.
+- [ ] All SQL uses prepared statements.
+- [ ] No customer PII in logs or D1.
+- [ ] D1 backup/export taken before schema changes.
+- [ ] `npm run check` passes.
+
+### 8.1 Audit record (2026-12-06)
+
+Strix 1.7.0 ran in standard mode against the source and a local Worker. It was stopped after the fifth finding; manual review covered the remaining surfaces. Five findings were reported and fixed:
+
+| Finding | Severity | Fix |
+|---|---|---|
+| Concurrent requests bypassed the login counter; a spoofed `CF-Connecting-IP` bypassed the per-IP budget on non-Cloudflare runtimes | Medium | Atomic counter UPSERT; header trusted only when `request.cf` exists |
+| Change-PIN accepted unlimited current-PIN guesses | Medium | Separate `pin:<ip>` bucket with the same 5/15-minute limit |
+| Logout left the signed token valid for 7 days | Medium | Logout rotates the session secret and revokes all sessions |
+| Missing `Origin` skipped the CSRF check | Low | State-changing admin requests now require a same-origin `Origin` |
+| Crafted cart could submit bakso as a standalone line or attach it to drinks | Medium | Checkout rejects standalone add-ons and strips add-ons from non-bowl lines |
+
+Coverage notes reported no issues for SQL injection, DOM XSS, secrets, security headers, or business logic.
+
+Residual risk: a 6-digit PIN is still guessable in principle if an attacker can rotate many source IPs. The per-IP limit is the primary control; add a Cloudflare WAF rate limit on `/api/v1/admin/login` if the deployment sees abuse. `wrangler dev` mocks `request.cf`, so local header spoofing is not a production signal.
+
+## 9. Phase 2 operations (not implemented)
+
+When Phase 2 starts:
+
+1. Add bot endpoints per ADR-0008.
+2. Generate a bot token, store only its hash in `settings`, show the plaintext once.
+3. Configure the relay (Hermes or provider) with the token and the Worker base URL.
+4. Verify `updated_by = 'bot'` appears in `/kelola` after a bot write.
+5. Rotate the token by replacing the hash; old token stops working immediately.
+
+Do not connect the bot directly to D1. Do not give the bot the admin PIN.
+
+## 10. Rollback
+
+- **Bad deploy:** `npx wrangler rollback` to the previous version.
+- **Bad menu sync:** restore `menu.json` from git, re-run `menu:sync:remote`. Availability values are preserved.
+- **Bad data write:** use D1 Time Travel to restore, or correct the row manually with a prepared statement.
+- **Lost PIN:** see §5.2.
+
+## 11. Cost and limits
+
+Phase 1 fits the Cloudflare free tier:
+
+- Workers: 100,000 requests/day.
+- D1: 500 MB storage, 5 million rows read/day, 100,000 rows written/day, 7-day Time Travel.
+- Static assets: free and unlimited.
+
+Monitor usage in the Cloudflare dashboard. If the warung grows beyond the free tier, the next step is a paid Workers plan, not an architecture change.

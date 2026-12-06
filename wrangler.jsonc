@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "noodle-store",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noodle-store",
+      "database_id": "<DATABASE_ID>"
+    }
+  ],
+  "vars": {
+    "STALL_NAME": "Mie Ayam Bakso Ceker Pak Bonci",
+    "WA_NUMBER": "[WA_NUMBER]",
+    "STALL_ADDRESS": "[STALL_ADDRESS]",
+    "MAPS_URL": "https://maps.app.goo.gl/u7jBxQxAumTCwWZ47?g_st=ic"
+  }
+}

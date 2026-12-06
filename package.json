@@ -1,0 +1,20 @@
+{
+  "name": "noodle-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mie Ayam Bakso Ceker Pak Bonci — menu, cart, WhatsApp order, and operator dashboard.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "setup": "npm run db:migrate:local && npm run menu:sync",
+    "db:migrate:local": "wrangler d1 migrations apply noodle-store --local",
+    "db:migrate:remote": "wrangler d1 migrations apply noodle-store --remote",
+    "menu:sync": "node scripts/menu-sync.mjs --local",
+    "menu:sync:remote": "node scripts/menu-sync.mjs --remote",
+    "check": "node --check src/index.js && node --check src/api.js && node --check src/auth.js && node --check src/db.js && node --check src/config.js && node --check src/http.js && node --check public/assets/util.js && node --check public/assets/menu.js && node --check public/assets/cart.js && node --check public/assets/kelola.js && node --check public/assets/tiket.js && node --check public/assets/bayar.js && node --check scripts/menu-sync.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cara bayar · Pak Bonci</title>
+  <meta name="description" content="Cara bayar pesanan Mie Ayam Bakso Ceker Pak Bonci: QRIS atau transfer, lalu kirim bukti ke WhatsApp.">
+  <meta name="theme-color" content="#fff7e8">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="pay-page">
+  <main class="pay-wrap">
+    <a class="ticket-back" href="/tiket">← Kembali ke tiket</a>
+
+    <p class="eyebrow">PEMBAYARAN</p>
+    <h1>Bayar pesanan</h1>
+    <p id="pay-code" class="pay-code" hidden></p>
+    <p class="pay-intro">Pindai QRIS atau transfer, lalu kirim bukti ke WhatsApp warung.</p>
+
+    <section class="pay-card" aria-labelledby="qris-title">
+      <h2 id="qris-title">QRIS</h2>
+      <p>Nominal sesuai total akhir dari warung.</p>
+      <div class="qris-box">
+        <img id="qris-image" src="/assets/qris.png" alt="QRIS warung Pak Bonci" width="600" height="600" hidden>
+        <div id="qris-missing" class="qris-missing" hidden>
+          <strong>QRIS belum dipasang</strong>
+          <p>Minta QRIS ke warung lewat WhatsApp.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="pay-card" aria-labelledby="steps-title">
+      <h2 id="steps-title">Cara bayar</h2>
+      <ol class="steps-list">
+        <li>Pindai QRIS pakai aplikasi bank atau dompet digital.</li>
+        <li>Ambil tangkapan layar bukti pembayaran.</li>
+        <li>Kirim bukti ke WhatsApp warung.</li>
+      </ol>
+      <p class="muted">Transfer bank: minta detail rekening ke warung lewat WhatsApp.</p>
+    </section>
+
+    <a id="pay-wa" class="btn btn-primary btn-lg btn-block" href="#" target="_blank" rel="noopener">Kirim bukti lewat WhatsApp</a>
+    <p id="pay-wa-hint" class="small-print" hidden></p>
+
+    <a class="btn btn-secondary btn-md btn-block" href="/tiket">Kembali ke tiket</a>
+    <p class="small-print">Nominal sesuai total akhir dari warung. Halaman ini tidak memproses pembayaran.</p>
+  </main>
+
+  <noscript>
+    <div class="wrap noscript">Aktifkan JavaScript untuk membuka tautan WhatsApp.</div>
+  </noscript>
+
+  <script type="module" src="/assets/bayar.js"></script>
+</body>
+</html>

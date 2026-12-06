@@ -25,31 +25,30 @@
 /* --- Tokens --------------------------------------------------------------- */
 
 :root {
-  --paper: #f3f8fd;
-  --paper-2: #e6f1fb;
+  --paper: #f6f9fc;
+  --paper-2: #eaf2fa;
   --card: #ffffff;
-  --ink: #0a1a2a;
-  --ink-soft: #22364a;
-  --muted: #55677a;
-  --line: #cfe1f2;
-  --blue: #1f6fcb;
-  --blue-bright: #3e8fe0;
+  --ink: #0b1b2b;
+  --ink-soft: #24384c;
+  --muted: #5a6b7c;
+  --line: #d9e5f0;
+  --blue: #1565c0;
+  --blue-bright: #2e86d8;
   --blue-dark: #0b4a85;
   --blue-deep: #083a69;
-  --blue-soft: #dcedfb;
-  --chili: #d92b2b;
-  --chili-dark: #a81e1e;
-  --green: #237a4b;
-  --green-strong: #155c3a;
-  --green-soft: #e3f4e8;
-  --red-soft: #fce7e5;
+  --blue-soft: #e8f1fa;
+  --chili: #c62828;
+  --chili-dark: #9e1f1f;
+  --green: #1e7a4a;
+  --green-strong: #155f3a;
+  --green-soft: #e5f4ea;
+  --red-soft: #fbeceb;
   --white: #ffffff;
   --black: #000000;
 
-  --gradient-blue: linear-gradient(180deg, var(--blue-bright) 0%, var(--blue) 55%, #1a63b8 100%);
-  --shadow-hard: 4px 4px 0 var(--blue-deep);
-  --shadow-hero: 8px 8px 0 var(--blue-deep);
-  --shadow-modal: 0 24px 64px rgba(8, 58, 105, 0.28);
+  --shadow-card: 0 1px 2px rgba(11, 27, 43, 0.04);
+  --shadow-float: 0 18px 48px rgba(8, 58, 105, 0.18);
+  --shadow-modal: 0 24px 64px rgba(8, 58, 105, 0.22);
 
   --radius-sm: 8px;
   --radius: 12px;
@@ -144,7 +143,7 @@ h4 {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 
@@ -160,11 +159,11 @@ h4 {
 }
 
 .eyebrow {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--blue);
 }
 
 .skip-link {
@@ -193,32 +192,40 @@ h4 {
   gap: 8px;
   min-height: 44px;
   padding: 10px 16px;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 160ms ease-out, box-shadow 160ms ease-out,
-    background-color 160ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out,
+    color 150ms ease-out;
 }
 
 .btn-primary {
-  background: var(--gradient-blue);
-  border-color: var(--blue-deep);
+  background: var(--blue);
+  border-color: var(--blue);
   color: var(--white);
-  box-shadow: 3px 3px 0 var(--blue-deep), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.btn-primary:hover {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
 }
 
 .btn-secondary {
   background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.btn-secondary:hover {
   border-color: var(--blue);
-  color: var(--blue-dark);
-  box-shadow: 3px 3px 0 var(--blue-deep);
+  color: var(--blue);
 }
 
 .btn-ghost {
@@ -226,10 +233,19 @@ h4 {
   color: var(--ink);
 }
 
+.btn-ghost:hover {
+  background: var(--blue-soft);
+}
+
 .btn-danger {
   background: var(--chili-dark);
+  border-color: var(--chili-dark);
   color: var(--white);
-  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-danger:hover {
+  background: #861a1a;
+  border-color: #861a1a;
 }
 
 .btn-sm {
@@ -255,7 +271,10 @@ h4 {
 .btn:disabled,
 .btn.is-disabled,
 .btn[aria-disabled='true'] {
-  opacity: 0.4;
+  background: var(--paper-2);
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 1;
   box-shadow: none;
   cursor: not-allowed;
   pointer-events: none;
@@ -281,12 +300,12 @@ h4 {
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
   font-size: 24px;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* --- Status pill ---------------------------------------------------------- */
@@ -295,13 +314,13 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 11px;
-  border: 2px solid var(--ink);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--paper);
+  background: var(--card);
   color: var(--ink-soft);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
@@ -335,30 +354,30 @@ h4 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   padding: 9px 20px;
   background: var(--blue-soft);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
   text-align: center;
 }
 
 .info-banner p {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .info-icon {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--blue-deep);
+  width: 20px;
+  height: 20px;
+  border: 0;
   border-radius: 50%;
-  background: var(--gradient-blue);
+  background: var(--blue);
   color: var(--white);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
   flex: none;
 }
 
@@ -368,8 +387,8 @@ h4 {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--paper);
-  border-bottom: 2px solid var(--ink);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
 }
 
 .header-inner {
@@ -392,16 +411,15 @@ h4 {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid var(--blue-deep);
+  width: 36px;
+  height: 36px;
+  border: 0;
   border-radius: 8px;
-  background: var(--gradient-blue);
+  background: var(--blue);
   color: var(--white);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: -0.04em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   flex: none;
 }
 
@@ -409,9 +427,11 @@ h4 {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 14px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
   line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .brand-short,
@@ -438,45 +458,16 @@ h4 {
   position: relative;
   overflow: hidden;
   background: var(--blue-soft);
-  border-bottom: 2px solid var(--ink);
-}
-
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--ink) 1px, transparent 1.2px);
-  background-size: 14px 14px;
-  opacity: 0.08;
-  pointer-events: none;
-}
-
-.hero::after {
-  content: '';
-  position: absolute;
-  top: -10%;
-  right: -18%;
-  width: 70%;
-  height: 120%;
-  background: linear-gradient(
-    115deg,
-    transparent 0 54%,
-    var(--blue) 54% 55.4%,
-    transparent 55.4% 60%,
-    var(--blue-dark) 60% 61.2%,
-    transparent 61.2%
-  );
-  opacity: 0.14;
-  pointer-events: none;
+  border-top: 3px solid var(--chili);
+  border-bottom: 1px solid var(--line);
 }
 
 .hero-grid {
   position: relative;
-  z-index: 1;
   display: grid;
-  gap: 30px;
-  padding-top: 32px;
-  padding-bottom: 36px;
+  gap: 28px;
+  padding-top: 36px;
+  padding-bottom: 40px;
 }
 
 .hero-copy {
@@ -484,34 +475,46 @@ h4 {
 }
 
 .hero h1 {
-  margin: 10px 0 14px;
+  margin: 12px 0 14px;
   font-family: var(--font-display);
-  font-size: clamp(36px, 9vw, 60px);
+  font-size: clamp(34px, 8.4vw, 48px);
   font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  max-width: 13ch;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  max-width: 15ch;
 }
 
 .hero-sub {
-  max-width: 46ch;
+  max-width: 44ch;
   color: var(--ink-soft);
   font-size: 15px;
+  line-height: 1.6;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
 .hero-status {
-  margin-top: 16px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hero-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
 }
 
 .hero-status.is-open {
@@ -522,6 +525,21 @@ h4 {
   color: var(--chili-dark);
 }
 
+.hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+}
+
+.hero .eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  background: var(--chili);
+  flex: none;
+}
+
 .hero-visual {
   min-width: 0;
 }
@@ -529,12 +547,10 @@ h4 {
 .hero-frame {
   position: relative;
   aspect-ratio: 4 / 3;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--blue-deep);
+  border-radius: 12px;
   background: var(--card);
-  box-shadow: var(--shadow-hero);
   overflow: hidden;
-  transform: rotate(-1.2deg);
 }
 
 .hero-frame img {
@@ -543,21 +559,11 @@ h4 {
   object-fit: cover;
 }
 
-.hero-sticker {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  padding: 5px 10px;
-  border: 2px solid var(--blue-deep);
-  border-radius: 8px;
-  background: var(--gradient-blue);
-  color: var(--white);
-  font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  transform: rotate(-5deg);
-  box-shadow: 3px 3px 0 var(--blue-deep), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+.hero-caption {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 /* --- Closure panel -------------------------------------------------------- */
@@ -569,22 +575,22 @@ h4 {
 .closure-card {
   display: flex;
   gap: 14px;
-  padding: 16px;
-  border: 2px solid var(--chili);
-  border-radius: var(--radius-lg);
+  padding: 18px;
+  border: 1px solid var(--chili);
+  border-radius: 12px;
   background: var(--red-soft);
 }
 
 .closure-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--chili-dark);
+  width: 28px;
+  height: 28px;
+  border: 0;
   border-radius: 50%;
-  background: var(--chili-dark);
+  background: var(--chili);
   color: var(--white);
-  font-weight: 800;
+  font-weight: 700;
   flex: none;
 }
 
@@ -618,7 +624,7 @@ h4 {
 }
 
 .section-head h2 {
-  font-size: clamp(26px, 4vw, 36px);
+  font-size: clamp(24px, 4vw, 32px);
   letter-spacing: -0.02em;
 }
 
@@ -633,8 +639,8 @@ h4 {
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   margin-bottom: 16px;
   font-size: 14px;
 }
@@ -665,8 +671,8 @@ h4 {
 .spinner {
   width: 18px;
   height: 18px;
-  border: 3px solid var(--line);
-  border-top-color: var(--ink);
+  border: 2px solid var(--line);
+  border-top-color: var(--blue);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
 }
@@ -683,16 +689,16 @@ h4 {
   align-items: flex-start;
   gap: 10px;
   padding: 16px;
-  border: 2px solid var(--chili);
-  border-radius: var(--radius);
+  border: 1px solid var(--chili);
+  border-radius: 10px;
   background: var(--red-soft);
   margin-bottom: 16px;
 }
 
 .menu-empty {
   padding: 24px;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
   color: var(--muted);
   text-align: center;
 }
@@ -737,10 +743,10 @@ h4 {
   gap: 10px;
   min-width: 0;
   padding: 16px;
-  border: 2px solid var(--blue-deep);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--card);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-card);
 }
 
 .menu-card-body {
@@ -764,9 +770,9 @@ h4 {
 .menu-thumb {
   position: relative;
   flex: none;
-  width: 100px;
-  border: 2px solid var(--blue-deep);
-  border-radius: 10px;
+  width: 96px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--paper-2);
   overflow: hidden;
 }
@@ -797,7 +803,6 @@ h4 {
 
 .menu-card.has-image .menu-card-price {
   font-size: 13px;
-  padding: 2px 8px;
 }
 
 .menu-card.has-image .menu-add {
@@ -828,13 +833,9 @@ h4 {
 
 .menu-card-price {
   flex: none;
-  padding: 3px 9px;
-  border: 2px solid var(--blue-deep);
-  border-radius: 999px;
-  background: var(--blue-soft);
-  color: var(--blue-dark);
+  color: var(--ink);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -862,54 +863,35 @@ h4 {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
-  border: 2px solid var(--ink);
+  padding: 2px 7px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 
 .badge-addon {
-  background: var(--blue-soft);
-  color: var(--blue-dark);
+  border-color: var(--blue-soft);
+  background: transparent;
+  color: var(--blue);
 }
 
 .badge-soldout {
+  border-color: transparent;
   background: var(--red-soft);
   color: var(--chili-dark);
 }
 
 .menu-card.is-soldout {
-  background: #f1f5f9;
+  background: var(--paper);
 }
 
 .menu-card.is-soldout .menu-card-name,
 .menu-card.is-soldout .menu-card-price {
   color: var(--muted);
-}
-
-.menu-card.is-soldout .menu-card-price {
-  background: var(--paper);
-}
-
-.menu-card.is-soldout::after {
-  content: 'HABIS';
-  position: absolute;
-  top: -12px;
-  right: 12px;
-  padding: 2px 8px;
-  border: 2px solid var(--chili);
-  border-radius: 6px;
-  background: var(--red-soft);
-  color: var(--chili-dark);
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  transform: rotate(-6deg);
-  pointer-events: none;
 }
 
 .menu-card.is-addon {
@@ -928,15 +910,15 @@ h4 {
 }
 
 .how-to-card {
-  padding: 22px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-lg);
-  background: var(--paper-2);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
 }
 
 .how-to-card h2 {
-  font-size: clamp(22px, 3.4vw, 30px);
-  margin: 6px 0 16px;
+  font-size: clamp(22px, 3.4vw, 28px);
+  margin: 6px 0 18px;
   letter-spacing: -0.02em;
 }
 
@@ -951,7 +933,7 @@ h4 {
 
 .steps li {
   position: relative;
-  padding-left: 42px;
+  padding-left: 38px;
   font-size: 14px;
   color: var(--ink-soft);
   counter-increment: step;
@@ -961,18 +943,17 @@ h4 {
   content: counter(step);
   position: absolute;
   left: 0;
-  top: 0;
+  top: 1px;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--blue-deep);
+  width: 24px;
+  height: 24px;
+  border: 0;
   border-radius: 50%;
-  background: var(--gradient-blue);
+  background: var(--blue);
   color: var(--white);
-  font-weight: 800;
-  font-size: 13px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  font-weight: 700;
+  font-size: 12px;
 }
 
 .steps strong {
@@ -980,9 +961,9 @@ h4 {
 }
 
 .how-to-note {
-  margin-top: 16px;
+  margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px dashed var(--ink);
+  border-top: 1px dashed var(--line);
   font-size: 13px;
   color: var(--muted);
 }
@@ -990,10 +971,9 @@ h4 {
 /* --- Footer --------------------------------------------------------------- */
 
 .site-footer {
-  padding: 32px 0 calc(100px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
+  padding: 36px 0 calc(100px + env(safe-area-inset-bottom));
+  background: var(--blue-deep);
   color: var(--paper);
-  border-top: 2px solid var(--blue-deep);
 }
 
 .footer-inner {
@@ -1040,12 +1020,11 @@ h4 {
   width: calc(100% - 24px);
   margin: 0 12px;
   padding: 8px 8px 8px 16px;
-  border: 2px solid var(--blue-deep);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
+  border: 1px solid var(--blue-deep);
+  border-radius: 12px;
+  background: var(--blue-deep);
   color: var(--white);
-  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.24);
   text-align: left;
 }
 
@@ -1071,12 +1050,12 @@ h4 {
 .cart-bar-cta {
   flex: none;
   padding: 10px 14px;
-  border: 2px solid var(--blue-deep);
-  border-radius: 10px;
+  border: 1px solid var(--white);
+  border-radius: 8px;
   background: var(--white);
   color: var(--blue-deep);
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1094,13 +1073,13 @@ h4 {
   max-height: 92dvh;
   margin: 0 auto;
   padding: 0;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: 16px 16px 0 0;
   background: var(--card);
   color: var(--ink);
   overflow: hidden;
-  box-shadow: 0 -20px 60px rgba(14, 27, 42, 0.3);
+  box-shadow: 0 -18px 48px rgba(8, 58, 105, 0.18);
 }
 
 .drawer:focus {
@@ -1228,7 +1207,7 @@ h4 {
   display: inline-flex;
   align-items: center;
   flex: none;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
   overflow: hidden;
@@ -1330,7 +1309,7 @@ h4 {
 .note-row input {
   min-height: 44px;
   padding: 8px 10px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
   font-size: 16px;
@@ -1390,8 +1369,8 @@ h4 {
   width: 100%;
   min-height: 52px;
   padding: 12px 14px;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--card);
   color: var(--ink);
   font-size: 16px;
@@ -1403,7 +1382,7 @@ h4 {
 }
 
 .input:focus {
-  outline: 3px solid var(--blue);
+  outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
 
@@ -1459,9 +1438,9 @@ h4 {
   gap: 10px;
   min-height: 56px;
   margin-top: 8px;
-  padding: 11px 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--card);
   cursor: pointer;
 }
@@ -1488,21 +1467,20 @@ h4 {
 }
 
 .type-card:has(input:checked) {
-  border-color: var(--ink);
-  background: var(--paper-2);
-  box-shadow: 3px 3px 0 var(--ink);
+  border-color: var(--blue);
+  background: var(--blue-soft);
 }
 
 .type-card:has(input:focus-visible) {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .alert {
   margin: 16px 0;
-  padding: 12px 14px;
-  border: 2px solid var(--chili);
-  border-radius: var(--radius);
+  padding: 14px;
+  border: 1px solid var(--chili);
+  border-radius: 10px;
   background: var(--red-soft);
 }
 
@@ -1531,7 +1509,7 @@ h4 {
 .payment-note {
   margin: 12px 0 14px;
   padding: 10px 12px;
-  border: 1px dashed var(--ink);
+  border: 1px dashed var(--line);
   border-radius: 8px;
   background: var(--paper);
   font-size: 12px;
@@ -1558,15 +1536,15 @@ h4 {
 .confirm-icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   margin-bottom: 4px;
-  border: 2px solid var(--green);
+  border: 1px solid var(--green);
   border-radius: 50%;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .confirm-head h3 {
@@ -1575,12 +1553,12 @@ h4 {
 
 .confirm-code {
   margin: 18px 0;
-  padding: 10px;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius);
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
   background: var(--paper);
   font-family: var(--font-display);
-  font-size: clamp(40px, 12vw, 56px);
+  font-size: clamp(36px, 11vw, 48px);
   line-height: 1;
   letter-spacing: 0.08em;
   text-align: center;
@@ -1635,12 +1613,11 @@ h4 {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 2px solid var(--blue-deep);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
+  border: 1px solid var(--blue-deep);
+  border-radius: 10px;
+  background: var(--blue-deep);
   color: var(--white);
-  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.24);
   pointer-events: auto;
   animation: toast-in 180ms ease-out;
 }
@@ -1679,10 +1656,10 @@ h4 {
 .noscript {
   margin: 16px auto;
   padding: 12px;
-  border: 2px solid var(--chili);
-  border-radius: var(--radius);
+  border: 1px solid var(--chili);
+  border-radius: 10px;
   background: var(--red-soft);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -1714,10 +1691,10 @@ h4 {
   width: 100%;
   max-width: 420px;
   padding: 24px;
-  border: 2px solid var(--ink);
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--card);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-float);
 }
 
 .auth-brand {
@@ -1752,7 +1729,7 @@ h4 {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .admin-header h1 {
@@ -1778,8 +1755,8 @@ h4 {
 .warning-banner {
   margin-bottom: 16px;
   padding: 14px;
-  border: 2px solid var(--blue);
-  border-radius: var(--radius);
+  border: 1px solid var(--blue);
+  border-radius: 10px;
   background: var(--blue-soft);
 }
 
@@ -1814,16 +1791,18 @@ h4 {
 .status-card {
   margin-bottom: 16px;
   padding: 18px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-hard);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 12px;
 }
 
 .status-card.is-open {
+  border-left-color: var(--green);
   background: var(--green-soft);
 }
 
 .status-card.is-closed {
+  border-left-color: var(--chili);
   background: var(--red-soft);
 }
 
@@ -1871,8 +1850,8 @@ h4 {
 .card {
   margin-bottom: 16px;
   padding: 18px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -1955,30 +1934,32 @@ h4 {
   width: 56px;
   height: 32px;
   flex: none;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--line);
-  transition: background-color 160ms ease-out;
+  background: var(--paper-2);
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
 }
 
 .switch-thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--ink);
+  width: 26px;
+  height: 26px;
+  border: 0;
   border-radius: 50%;
   background: var(--card);
+  box-shadow: 0 1px 2px rgba(11, 27, 43, 0.2);
   transition: transform 160ms var(--ease);
 }
 
 .switch-row[aria-checked='true'] .switch {
+  border-color: var(--green);
   background: var(--green);
 }
 
 .switch-row[aria-checked='true'] .switch-thumb {
-  transform: translateX(24px);
+  transform: translateX(26px);
 }
 
 .details-card > summary {
@@ -2038,8 +2019,8 @@ h4 {
   width: 120px;
   height: 120px;
   margin-bottom: 8px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   object-fit: cover;
   background: var(--paper-2);
 }
@@ -2109,7 +2090,7 @@ h4 {
 .editor-add {
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 2px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 
 .editor-add h3 {
@@ -2144,8 +2125,8 @@ h4 {
   width: 140px;
   height: 105px;
   flex: none;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   object-fit: cover;
   background: var(--paper-2);
 }
@@ -2232,15 +2213,15 @@ h4 {
 }
 
 .modal::backdrop {
-  background: rgba(14, 27, 42, 0.55);
+  background: rgba(8, 58, 105, 0.45);
 }
 
 .modal-card {
   padding: 22px;
-  border: 2px solid var(--ink);
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: var(--shadow-hero);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-float);
 }
 
 .modal-card h2 {
@@ -2273,13 +2254,13 @@ h4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: 48px;
   padding: 0 16px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -2297,8 +2278,8 @@ h4 {
 }
 
 .chip:has(input:focus-visible) {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .modal-error {
@@ -2339,10 +2320,10 @@ h4 {
 .ticket {
   position: relative;
   padding: 22px;
-  border: 2px solid var(--ink);
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--paper);
-  box-shadow: var(--shadow-hero);
+  box-shadow: var(--shadow-float);
 }
 
 .ticket::before,
@@ -2392,7 +2373,7 @@ h4 {
 
 .ticket-divider {
   margin: 18px 0;
-  border-top: 2px dashed var(--ink);
+  border-top: 1px dashed var(--line);
 }
 
 .ticket-line {
@@ -2437,7 +2418,7 @@ h4 {
   gap: 12px;
   margin-top: 8px;
   padding-top: 14px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .ticket-total span {
@@ -2460,8 +2441,8 @@ h4 {
 .ticket-courier {
   margin-top: 14px;
   padding: 12px;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
   background: var(--card);
 }
 
@@ -2523,10 +2504,9 @@ h4 {
 
 .ticket-empty {
   padding: 32px 20px;
-  border: 2px solid var(--ink);
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--paper);
-  box-shadow: var(--shadow-hard);
   text-align: center;
 }
 
@@ -2565,13 +2545,13 @@ h4 {
 .pay-code {
   display: inline-block;
   margin-bottom: 6px;
-  padding: 4px 10px;
-  border: 2px solid var(--blue);
+  padding: 3px 9px;
+  border: 1px solid var(--blue);
   border-radius: 999px;
   background: var(--blue-soft);
   color: var(--blue-dark);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .pay-intro {
@@ -2582,8 +2562,8 @@ h4 {
 .pay-card {
   margin-top: 16px;
   padding: 18px;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -2603,8 +2583,8 @@ h4 {
   min-height: 240px;
   margin-top: 12px;
   padding: 16px;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
   background: var(--paper);
 }
 
@@ -2733,15 +2713,15 @@ h4 {
   }
 
   .hero-grid {
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 1.02fr 0.98fr;
     align-items: center;
     gap: 48px;
-    padding-top: 48px;
+    padding-top: 52px;
     padding-bottom: 56px;
   }
 
   .hero h1 {
-    font-size: clamp(52px, 5.2vw, 64px);
+    font-size: clamp(44px, 4.6vw, 54px);
   }
 
   .hero-sub {
@@ -2802,9 +2782,9 @@ h4 {
     max-height: 100dvh;
     margin: 0;
     border: 0;
-    border-left: 2px solid var(--ink);
+    border-left: 1px solid var(--line);
     border-radius: 0;
-    box-shadow: -20px 0 60px rgba(14, 27, 42, 0.28);
+    box-shadow: -18px 0 48px rgba(8, 58, 105, 0.16);
   }
 
   .drawer[open] {
@@ -2858,7 +2838,7 @@ h4 {
 
 @media (min-width: 1200px) {
   .hero h1 {
-    font-size: 68px;
+    font-size: 56px;
   }
 }
 

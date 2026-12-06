@@ -301,9 +301,6 @@ function renderCard(item, menu) {
   } else if (item.isAddon) {
     badge.classList.add('badge-addon');
     badge.textContent = 'Tambahan';
-  } else if (item.components.some((component) => component.id === 'sayur')) {
-    badge.classList.add('badge-option');
-    badge.textContent = 'Bisa tanpa sayur';
   }
   if (badge.textContent) body.appendChild(badge);
 

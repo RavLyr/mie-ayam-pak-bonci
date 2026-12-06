@@ -1,15 +1,15 @@
 # DESIGN — Mie Ayam Bakso Ceker Pak Bonci
 
 Status: Phase 1 implemented. Verified locally at 360 px.
-Last updated: 2026-12-06.
+Last updated: 2026-12-07. Blue gerobak palette (branch `design/blue-gerobak`).
 
 ## 1. Design intent
 
-**Street food modern, light base.** The page should feel like a bright warung at midday: warm paper, bold signage, chili red, orange, and yellow, with black ink for contrast. It should look hand-made and local, not like a SaaS dashboard or a generic food-delivery template.
+**Blue gerobak, clean base.** The page should feel like Pak Bonci's blue gerobak at midday: light blue paper, white cards, deep blue signage, chili red accents, navy ink. It should look hand-made and local, not like a SaaS dashboard or a generic food-delivery template.
 
-Three adjectives: **hangat, berani, jujur** — warm, bold, honest.
+Three adjectives: **bersih, berani, jujur** — clean, bold, honest.
 
-- Warm: cream paper, food colors, rounded edges, human copy.
+- Clean: light blue surfaces, white cards, one blue family, red only for danger and sold out.
 - Bold: oversized display type, thick borders, hard shadows, sticker badges.
 - Honest: status and stock are always visible; no fake urgency, no hidden fees, no misleading photos. Menu photos are real-dish photos; current internet placeholders are replaced by the warung's own photos before production (ADR-0009).
 
@@ -24,7 +24,7 @@ The customer page is a menu, not a landing page. The food and the status come fi
 5. **No surprises.** Prices, estimated total, and payment steps are visible before WhatsApp.
 6. **Calm under rush.** `/kelola` uses plain labels, immediate feedback, and an undo action.
 7. **Local voice.** Indonesian, casual, short. No corporate phrasing.
-8. **No generic SaaS.** No purple/blue gradients, no glassmorphism, no floating dashboard cards with pastel charts.
+8. **No generic SaaS.** No gradients, no glassmorphism, no floating dashboard cards with pastel charts. The blue comes from the gerobak, flat and print-like, never a neon tech blue.
 
 ## 3. Visual language
 
@@ -32,32 +32,36 @@ The customer page is a menu, not a landing page. The food and the status come fi
 
 | Token | Hex | Use |
 |---|---|---|
-| `--paper` | `#FFF7E8` | Page background |
-| `--paper-2` | `#FFEFD2` | Alternating section background |
+| `--paper` | `#F4F8FC` | Page background |
+| `--paper-2` | `#E7F0F9` | Alternating section background |
 | `--card` | `#FFFFFF` | Cards, inputs, drawer |
-| `--ink` | `#17130F` | Text, borders, primary buttons |
-| `--ink-soft` | `#3A322A` | Secondary text |
-| `--muted` | `#6F6255` | Helper text, timestamps |
-| `--line` | `#E4D3B8` | Dividers, subtle borders |
-| `--chili` | `#D92D20` | Sold out, errors, accents |
-| `--chili-dark` | `#A61B14` | Danger button background |
-| `--orange` | `#FF6B1A` | Hero accents, highlights |
-| `--yellow` | `#FFC93C` | Hero background, badges, primary button text |
+| `--ink` | `#0E1B2A` | Text, borders, hard shadows |
+| `--ink-soft` | `#26384B` | Secondary text |
+| `--muted` | `#5B6B7C` | Helper text, timestamps |
+| `--line` | `#D3E1EE` | Dividers, subtle borders |
+| `--blue` | `#1E5B94` | Primary buttons, links, focus |
+| `--blue-dark` | `#17486F` | Footer, cart bar, toast, pressed |
+| `--blue-soft` | `#E7F0F9` | Hero, info banner, badges, selected |
+| `--chili` | `#C63A2B` | Sold out, errors, accents |
+| `--chili-dark` | `#9E2A1E` | Danger button background, error text |
 | `--green` | `#237A4B` | Open status pill, available switch |
-| `--green-strong` | `#155C3A` | Open status text on the yellow hero |
+| `--green-strong` | `#155C3A` | Open status text |
 | `--green-soft` | `#E3F4E8` | Open status background |
-| `--red-soft` | `#FDE7E4` | Closed/sold-out background |
+| `--red-soft` | `#FCE9E6` | Closed/sold-out background |
 | `--white` | `#FFFFFF` | Card surfaces |
 | `--black` | `#000000` | Print, high-contrast details |
 
+The blue is sampled from the gerobak in `public/assets/hero.jpg` (lit panel around `#234F7A`, shadow around `#0C2D5A`) and lifted to `#1E5B94` so it stays readable on screen.
+
 Rules:
 
-- Primary button: ink background, yellow text. This is the highest-contrast combination and feels like a warung sign.
-- Secondary button: yellow background, ink text, 2 px ink border.
+- Primary button: blue background, white text, hard navy shadow. 7.05:1 contrast.
+- Secondary button: white background, blue border, blue text, hard navy shadow.
 - Danger: `--chili-dark` background, white text.
 - Never use color alone for status. Pair with a label and an icon/dot.
-- No gradients except a subtle paper texture (optional) and the hero halftone. No purple or blue brand colors.
-- Focus ring: 3 px ink outline + 3 px yellow offset.
+- No gradients except the subtle hero halftone and paper texture. Blue is flat; no neon, no glass, no glow.
+- Focus ring: 3 px `--blue` outline, 3 px offset. On a blue surface, use a white ring.
+- Large surfaces stay light: paper and white. Deep blue is for the footer, cart bar, and buttons only.
 
 ### 3.2 Typography
 
@@ -108,13 +112,13 @@ Shadows:
 
 - Hard shadow: `4px 4px 0 var(--ink)` for menu cards and primary buttons.
 - Hero shadow: `8px 8px 0 var(--ink)`.
-- Drawer: soft `0 24px 64px rgba(23, 19, 15, 0.28)`.
+- Drawer: soft `0 24px 64px rgba(14, 27, 42, 0.28)`.
 - Pressed state: translate 2 px and reduce shadow to 2 px.
 
 ### 3.4 Texture and decoration
 
-- Hero: yellow background with a subtle halftone dot pattern and 2–3 diagonal chili-red stripes.
-- Sticker badges: white or yellow, 2 px ink border, slight rotation (-4° to -8°), hard shadow.
+- Hero: light blue background with a subtle halftone dot pattern and two thin diagonal blue stripes.
+- Sticker badges: blue or white, 2 px ink border, slight rotation (-4° to -8°), hard shadow.
 - Illustration: simple line/solid shapes, 2–3 colors, for empty states and image fallbacks.
 - Menu photos: real dish photos served from `/media/menu/*` (R2), falling back to the static crops under `public/assets/menu/`. Portrait crops keep the bowl or glass centered. No decorative stock imagery unrelated to the dish.
 - Optional paper grain: very subtle, low opacity, never behind body text.
@@ -177,11 +181,11 @@ Shadows:
 
 | Variant | Background | Text | Border | Use |
 |---|---|---|---|---|
-| Primary | `--ink` | `--yellow` | 2 px ink | Add, send, open, confirm |
-| Secondary | `--yellow` | `--ink` | 2 px ink | Copy, back, secondary actions |
+| Primary | `--blue` | white | 2 px ink | Add, send, open, confirm |
+| Secondary | `--card` | `--blue` | 2 px blue | Copy, back, secondary actions |
 | Ghost | transparent | `--ink` | 2 px ink | Cancel, quiet actions |
 | Danger | `--chili-dark` | white | 2 px ink | Close warung, remove |
-| Link | transparent | `--ink` underline | none | “Lihat tiket”, “Tanya warung” |
+| Link | transparent | `--blue` underline | none | “Lihat tiket”, “Tanya warung” |
 
 Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin actions use lg (56 px). Full-width on mobile for primary checkout actions. Disabled: 40% opacity, no shadow, not-allowed cursor, `aria-disabled="true"`.
 
@@ -196,7 +200,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 ### 5.3 Info banner
 
-- Full-width yellow band at the top of the page.
+- Full-width light blue band at the top of the page.
 - 2 px ink bottom border.
 - Megaphone icon + label “INFO” + text.
 - Max 80 chars; wraps to two lines on mobile.
@@ -209,7 +213,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 - Photo (when the item has `imageUrl`): portrait thumbnail on the left, 100 px wide on mobile, 124 px from 640 px, 136 px for mie cards from 900 px; 2 px ink border, 10 px radius, stretched to the card height, `loading="lazy"`, alt text is the item name. From 900 px, Tambahan and Minuman cards switch to a top photo (4/3, full card width) because their columns are too narrow for a side thumbnail. A missing or broken photo falls back to the illustrated bowl centered in the same thumbnail frame; items without `imageUrl` render text-only.
 - Name: 17–19 px, 800 weight, next to the photo (full card width on text-only cards).
 - Description: 13–14 px, muted, max 2 lines (clamped on photo cards).
-- Option badge under the description: “Bisa tanpa sayur” on mie cards, “Tambahan” on the bakso add-on card, “Habis” when sold out.
+- Option badge under the description: “Tambahan” on the bakso add-on card, “Habis” when sold out. Mie cards carry no option badge.
 - Price: pill at the bottom left of the text column, “Rp” prefix, no space: `Rp11.000`. The add button sits on the same row at the right.
 - Add button: 48 px, primary, “Tambah”.
 - Sold out: card stays in place, grayscale photo, red “HABIS” stamp rotated -6°, add button disabled with text “Habis”.
@@ -239,7 +243,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 - Height 44 px customer, 56 px admin; 2 px ink border, 999 px radius, 14 px bold.
 - Unselected: white background, ink text.
-- Selected: ink background, yellow text.
+- Selected: blue background, white text.
 - Used for closure reasons and order type. Radio semantics (`role="radio"` or native radio inside a label).
 
 ### 5.8 Inputs and textareas
@@ -247,7 +251,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 - Height 52 px customer, 56 px admin; 2 px ink border, 12 px radius, white background.
 - Font-size 16 px (prevents iOS zoom).
 - Label above, 14 px bold; helper below, 13 px muted; error below, 13 px chili.
-- Focus: ink border + yellow ring.
+- Focus: blue border + blue ring.
 - Error: chili border + `aria-invalid="true"` + error text linked by `aria-describedby`.
 - Character counter on the right for limited fields (info, notes).
 - No placeholder-only labels.
@@ -275,7 +279,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 ### 5.11 Toast
 
-- Ink background, white text, 16 px radius, 2 px ink border, yellow action link.
+- Deep blue background, white text, 16 px radius, 2 px ink border, white action link.
 - Position: bottom center, above the cart bar/safe area.
 - Auto-dismiss after 6 s; pause on hover/focus.
 - `role="status"`, `aria-live="polite"`.
@@ -290,7 +294,7 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 ### 5.13 Ticket
 
-- Max-width 520 px, centered, cream paper, 2 px ink border, 20 px radius, 8 px hard shadow.
+- Max-width 520 px, centered, white card, 2 px ink border, 20 px radius, 8 px hard shadow.
 - Perforated top and bottom edges using CSS radial gradients.
 - Code: 48–64 px display type, letter-spacing 0.08em.
 - Dashed divider between header and items.
@@ -305,17 +309,17 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 **Info banner (conditional)**
 
-Yellow band, megaphone icon, text from `store.info`. Example: “Besok tutup, buka lagi Jumat.”
+Light blue band, megaphone icon, text from `store.info`. Example: “Besok tutup, buka lagi Jumat.”
 
 **Header**
 
-- Left: PB monogram (yellow square, ink border) + “Pak Bonci” on mobile; the full “Mie Ayam Bakso Ceker Pak Bonci” on desktop.
+- Left: PB monogram (blue square, white letters, ink border) + “Pak Bonci” on mobile; the full “Mie Ayam Bakso Ceker Pak Bonci” on desktop.
 - Right: status pill only. There is no link to `/kelola` anywhere on customer pages; customers and the operator use separate surfaces, and the operator opens `/kelola` directly.
 - Sticky on mobile; static on desktop if the hero already shows status. Keep the status pill visible either way.
 
 **Hero**
 
-- Background: `--yellow` with halftone dots and two diagonal chili stripes.
+- Background: `--blue-soft` with halftone dots and two thin diagonal blue stripes.
 - Eyebrow: “WARUNG MIE AYAM”.
 - H1: “Mie ayam panas, ceker empuk.”
 - Subcopy: “Dimasak dadakan, kuahnya panas, ceker yang empuk sampai ke tulang. Cek stok, pesan dari HP, ambil di warung atau pakai kurir.”
@@ -358,15 +362,15 @@ Note under step 4: “Kamu pesan kurir sendiri setelah total dikonfirmasi.”
 
 **Footer**
 
-- Ink background, cream text.
+- Deep blue background, light text.
 - Warung name, address if configured, WhatsApp link, “Cara bayar” link. No link to `/kelola`.
 - Small print: “Pesanan lewat WhatsApp. Tidak ada pembayaran di halaman ini.”
 
 **Cart bar**
 
-- Fixed bottom, ink background, yellow price, white count.
+- Fixed bottom, deep blue background, white price, white count.
 - Left: “2 item” + “Rp25.000”.
-- Right: primary yellow button “Lihat pesanan”.
+- Right: white button with deep blue text “Lihat pesanan”.
 - If the store closes or items sell out mid-session, the bar still shows the cart; checkout explains the block.
 - Hidden when the cart is empty.
 
@@ -643,14 +647,14 @@ See `docs/SPEC.md` §12 for the exact templates.
 | Menu item photos | R2 `menu/<item-id>-<version>.ext`, served at `/media/menu/*`; static fallback `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each (uploads accepted up to 2 MB / 2000 px, validated server-side). Current static files are internet placeholders (see OPERATIONS §2.11); replace with the warung's own photos before production |
 | Hero fallback | `public/assets/bowl.svg` | Illustrated bowl, 3 colors, 2 px ink lines, no text |
 | QRIS | `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR |
-| Favicon | `public/assets/favicon.svg` | PB monogram, yellow square, ink border |
+| Favicon | `public/assets/favicon.svg` | PB monogram, blue square, ink border |
 | Fonts | `public/assets/fonts/` | Self-hosted Archivo Black + Plus Jakarta Sans woff2 |
 
 If the hero photo or a menu photo is missing or fails to load, the fallback illustration must look intentional. Do not show a broken image icon. Temporary internet placeholder photos must be replaced with the warung's own photos before production launch.
 
 ## 10. Accessibility
 
-- Contrast: body text ink on paper ≥ 12:1; yellow on ink ≥ 10:1; white on chili-dark ≥ 7:1.
+- Contrast: body text ink on paper ≥ 12:1; white on blue ≥ 7:1; white on chili-dark ≥ 7:1.
 - All interactive elements are reachable by keyboard.
 - Focus ring visible on every interactive element.
 - Inputs have visible labels, not placeholder-only labels.
@@ -683,4 +687,4 @@ If the hero photo or a menu photo is missing or fails to load, the fallback illu
 - [ ] QRIS page: placeholder behavior when the image is missing.
 - [ ] Keyboard-only pass on both customer and admin flows.
 - [ ] Reduced-motion pass.
-- [ ] No purple/blue SaaS aesthetic, no misleading stock photos; menu placeholders replaced by the warung's own photos before launch.
+- [ ] No SaaS aesthetic (gradients, glassmorphism, neon blue), no misleading stock photos; menu placeholders replaced by the warung's own photos before launch.

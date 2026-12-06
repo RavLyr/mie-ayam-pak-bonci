@@ -78,7 +78,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - `/kelola` touch targets: at least 56 px high. Customer touch targets: at least 44 px.
 - Do not use color alone to communicate status; pair it with text and an icon.
 - Respect `prefers-reduced-motion`.
-- No purple/blue SaaS gradients, no generic dashboard templates, no stock photos.
+- No SaaS gradients, no glassmorphism, no generic dashboard templates, no stock photos. Blue is the gerobak brand color; keep it flat and print-like.
 
 ## 6. Planned repo layout
 

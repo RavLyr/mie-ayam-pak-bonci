@@ -136,7 +136,7 @@ The operator never toggles each affected item manually. One component toggle cas
 
 ### 6.4 Menu source of truth
 
-- `menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, component definitions, and item-component links.
+- `menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, preview image paths (`imageUrl`), component definitions, and item-component links.
 - `npm run menu:sync` validates `menu.json` and upserts it into D1.
 - D1 is the source of truth for current availability and store status.
 - Syncing preserves existing `is_available` values. Removing an item from `menu.json` marks it inactive; it does not delete history.
@@ -164,6 +164,7 @@ Shape of `menu.json`:
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam.jpg",
       "sortOrder": 1,
       "components": [
         { "id": "mie", "optional": false },
@@ -247,7 +248,7 @@ Shape of `menu.json`:
 - The four mie are shown as individual cards, not a build-your-own builder.
 - Bakso is shown in **Tambahan** as an add-on with a note that it is attached to a bowl. It is not a standalone line.
 - Ceker, pangsit, and kerupuk are normal standalone cards.
-- Each card shows name, description, price, and availability.
+- Each card shows the item preview photo when the item has an `imageUrl`, then name, description, price, and availability. A missing or broken image falls back to the illustrated bowl in the thumbnail frame; an item without `imageUrl` renders as a text-only card (see ADR-0009).
 - Sold-out cards show a “Habis” stamp and a disabled button.
 - No prices or menu names are hardcoded in HTML.
 
@@ -467,6 +468,7 @@ Menu and price changes go through `menu.json` + `npm run menu:sync`.
 | `price` | INTEGER | Rupiah, no decimals |
 | `category` | TEXT | `menu`, `tambahan`, `minuman` |
 | `is_addon` | INTEGER 0/1 | Bakso only |
+| `image_url` | TEXT | Nullable; local preview path under `/assets/menu/`, synced from `menu.json` |
 | `is_available` | INTEGER 0/1 | Manual item-level stock |
 | `is_active` | INTEGER 0/1 | Exists in current menu |
 | `sort_order` | INTEGER | Display order |
@@ -556,6 +558,7 @@ Returns store status, computed item availability, public config, and meta flags.
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam.jpg",
       "available": true,
       "components": [
         { "id": "mie", "name": "Mie", "optional": false, "available": true },
@@ -626,6 +629,7 @@ Admin state shape:
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam-ceker.jpg",
       "isAvailable": true,
       "available": false,
       "components": [
@@ -834,7 +838,8 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 - Real `[WA_NUMBER]` for orders.
 - Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.)
 - Static QRIS image (replace the placeholder).
-- Hero photo from the owner; fallback is a typographic/illustrated hero.
+- Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
+- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.10). Replace all of them with the warung's own photos before production launch.
 - Choose the Phase 2 WhatsApp gateway/provider.
 - Decide whether Hermes stays local or moves to a small VPS.
 - Decide whether “tambah mie” or “telur” will be added later (not now).

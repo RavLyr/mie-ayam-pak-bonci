@@ -95,6 +95,7 @@ function groupsSignature(menu) {
       item.price,
       item.category,
       item.isAddon,
+      item.imageUrl,
       item.available,
       item.components.map((component) => [
         component.id,
@@ -262,17 +263,37 @@ function renderCard(item, menu) {
   const card = el('article', 'menu-card');
   if (!item.available) card.classList.add('is-soldout');
   if (item.isAddon) card.classList.add('is-addon');
+  if (item.imageUrl) card.classList.add('has-image');
+
+  if (item.imageUrl) {
+    const thumb = el('div', 'menu-thumb');
+    const img = document.createElement('img');
+    img.src = item.imageUrl;
+    img.alt = item.name;
+    img.width = 480;
+    img.height = 623;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', () => {
+      if (img.dataset.fallback) return;
+      img.dataset.fallback = '1';
+      thumb.classList.add('is-fallback');
+      img.src = '/assets/bowl.svg';
+    }, { once: true });
+    thumb.appendChild(img);
+    card.appendChild(thumb);
+  }
+
+  const body = el('div', 'menu-card-body');
 
   const head = el('div', 'menu-card-head');
   head.appendChild(el('h4', 'menu-card-name', item.name));
-  head.appendChild(el('span', 'menu-card-price', Rp(item.price)));
-  card.appendChild(head);
+  body.appendChild(head);
 
   if (item.description) {
-    card.appendChild(el('p', 'menu-card-desc', item.description));
+    body.appendChild(el('p', 'menu-card-desc', item.description));
   }
 
-  const foot = el('div', 'menu-card-foot');
   const badge = el('span', 'badge');
   if (!item.available) {
     badge.classList.add('badge-soldout');
@@ -284,7 +305,10 @@ function renderCard(item, menu) {
     badge.classList.add('badge-option');
     badge.textContent = 'Bisa tanpa sayur';
   }
-  if (badge.textContent) foot.appendChild(badge);
+  if (badge.textContent) body.appendChild(badge);
+
+  const foot = el('div', 'menu-card-foot');
+  foot.appendChild(el('span', 'menu-card-price', Rp(item.price)));
 
   const button = el('button', 'btn btn-primary btn-md menu-add');
   button.type = 'button';
@@ -302,7 +326,9 @@ function renderCard(item, menu) {
     button.dataset.add = item.id;
   }
   foot.appendChild(button);
-  card.appendChild(foot);
+  body.appendChild(foot);
+
+  card.appendChild(body);
   return card;
 }
 

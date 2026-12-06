@@ -12,6 +12,7 @@ Phase 1 has no accounts, no payment gateway, no order database, and no kitchen d
 - Builds a cart with per-bowl sayur and bakso options plus notes.
 - Re-checks status, stock, and limits at checkout before opening WhatsApp.
 - Generates a 4-character order code and a readable ticket page.
+- Shows a food photo on every menu item; photos are replaceable local files in `public/assets/menu/` referenced by `imageUrl` in `menu.json` (see `docs/OPERATIONS.md` §2.10).
 - Shows payment instructions for cash, static QRIS, or manual transfer.
 - Refreshes status and stock every 60 seconds while the page is visible.
 

@@ -11,7 +11,7 @@ Three adjectives: **hangat, berani, jujur** — warm, bold, honest.
 
 - Warm: cream paper, food colors, rounded edges, human copy.
 - Bold: oversized display type, thick borders, hard shadows, sticker badges.
-- Honest: status and stock are always visible; no fake urgency, no hidden fees, no stock photos.
+- Honest: status and stock are always visible; no fake urgency, no hidden fees, no misleading photos. Menu photos are real-dish photos; current internet placeholders are replaced by the warung's own photos before production (ADR-0009).
 
 The customer page is a menu, not a landing page. The food and the status come first. Decoration supports them; it does not delay them.
 
@@ -115,7 +115,8 @@ Shadows:
 
 - Hero: yellow background with a subtle halftone dot pattern and 2–3 diagonal chili-red stripes.
 - Sticker badges: white or yellow, 2 px ink border, slight rotation (-4° to -8°), hard shadow.
-- Illustration: simple line/solid shapes, 2–3 colors. No photorealism, no stock photos.
+- Illustration: simple line/solid shapes, 2–3 colors, for empty states and image fallbacks.
+- Menu photos: real dish photos stored locally under `public/assets/menu/`, portrait crops that keep the bowl or glass centered. No decorative stock imagery unrelated to the dish.
 - Optional paper grain: very subtle, low opacity, never behind body text.
 - Do not use gradients on buttons or cards.
 
@@ -143,7 +144,7 @@ Shadows:
 ### 4.2 Customer page structure
 
 1. Info banner (conditional).
-2. Sticky header: brand + status pill; “Kelola” on desktop, footer on mobile.
+2. Sticky header: brand + status pill only. Customer pages deliberately contain no link to `/kelola`; the operator opens that URL directly (home-screen bookmark).
 3. Hero: headline, subcopy, CTAs, status line, photo/illustration.
 4. Closure panel (conditional, when closed).
 5. Menu section: heading + three groups.
@@ -164,6 +165,7 @@ Shadows:
 ### 4.4 Mobile behavior
 
 - Single column for mie cards; 2 columns for sides and drinks where labels fit.
+- Cards with a photo: portrait thumbnail on the left (100 px), text on the right, price and “Tambah” on one row at the bottom. The card height follows the text; the thumbnail stretches to the same height.
 - Cart bar sticky at the bottom with safe-area padding, so iOS Safari keeps it attached to the visible viewport.
 - Cart drawer is a bottom sheet with a drag handle and a close button.
 - Checkout is a two-step flow inside the sheet: “Pesananmu” then “Lengkapi & kirim”.
@@ -203,14 +205,15 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 ### 5.4 Menu card
 
 - White card, 2 px ink border, 12 px radius, 4 px hard shadow.
-- Padding 16 px mobile, 20 px desktop.
-- Name: 18–22 px, 800 weight.
-- Description: 14 px, muted, max 2 lines.
-- Price: 18 px, 800, ink; “Rp” prefix, no space: `Rp11.000`.
-- Add button: 44 px, primary, “Tambah”.
-- Sold out: card stays in place, grayscale illustration/photo, red “HABIS” stamp rotated -6°, add button disabled with text “Habis”.
-- Optional sayur: small tag “Bisa tanpa sayur” on mie cards.
-- Add-on card (bakso): tag “Tambahan”, disabled button “Pilih di keranjang”, no separate add action.
+- Padding 16 px mobile, 20 px desktop. Cards with a photo use 10 px padding on mobile (12 px from 640 px) so the price and add button share one row at 360 px.
+- Photo (when the item has `imageUrl`): portrait thumbnail on the left, 100 px wide on mobile, 124 px from 640 px, 136 px for mie cards from 900 px; 2 px ink border, 10 px radius, stretched to the card height, `loading="lazy"`, alt text is the item name. From 900 px, Tambahan and Minuman cards switch to a top photo (4/3, full card width) because their columns are too narrow for a side thumbnail. A missing or broken photo falls back to the illustrated bowl centered in the same thumbnail frame; items without `imageUrl` render text-only.
+- Name: 17–19 px, 800 weight, next to the photo (full card width on text-only cards).
+- Description: 13–14 px, muted, max 2 lines (clamped on photo cards).
+- Option badge under the description: “Bisa tanpa sayur” on mie cards, “Tambahan” on the bakso add-on card, “Habis” when sold out.
+- Price: pill at the bottom left of the text column, “Rp” prefix, no space: `Rp11.000`. The add button sits on the same row at the right.
+- Add button: 48 px, primary, “Tambah”.
+- Sold out: card stays in place, grayscale photo, red “HABIS” stamp rotated -6°, add button disabled with text “Habis”.
+- Add-on card (bakso): tag “Tambahan”, disabled button “Pilih di keranjang”, no separate add action. On narrow phones the long button wraps below the price.
 - Hover (desktop): lift 2 px, shadow 6 px.
 - Focus: visible ring; the whole card is not a button, only the add button is.
 
@@ -307,7 +310,7 @@ Yellow band, megaphone icon, text from `store.info`. Example: “Besok tutup, bu
 **Header**
 
 - Left: PB monogram (yellow square, ink border) + “Pak Bonci” on mobile; the full “Mie Ayam Bakso Ceker Pak Bonci” on desktop.
-- Right: status pill. “Kelola” appears on desktop; on mobile it moves to the footer so the header stays uncrowded.
+- Right: status pill only. There is no link to `/kelola` anywhere on customer pages; customers and the operator use separate surfaces, and the operator opens `/kelola` directly.
 - Sticky on mobile; static on desktop if the hero already shows status. Keep the status pill visible either way.
 
 **Hero**
@@ -356,7 +359,7 @@ Note under step 4: “Kamu pesan kurir sendiri setelah total dikonfirmasi.”
 **Footer**
 
 - Ink background, cream text.
-- Warung name, address if configured, WhatsApp link, “Kelola warung” link.
+- Warung name, address if configured, WhatsApp link, “Cara bayar” link. No link to `/kelola`.
 - Small print: “Pesanan lewat WhatsApp. Tidak ada pembayaran di halaman ini.”
 
 **Cart bar**
@@ -617,13 +620,14 @@ See `docs/SPEC.md` §12 for the exact templates.
 
 | Asset | Path | Spec |
 |---|---|---|
-| Hero photo | `public/assets/hero.jpg` | 1600×1200 or 1200×1500, warm natural light, bowl + steam, no stock photo, <300 KB, WebP/JPEG |
+| Hero photo | `public/assets/hero.jpg` | 1600×1200 or 1200×1500, warm natural light, the warung/bowl, <300 KB, WebP/JPEG. Current file is a temporary placeholder photo of Pak Bonci's gerobak from its FoodMo listing |
+| Menu item photos | `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each, referenced by `imageUrl` in `menu.json`. Current files are internet placeholders (see OPERATIONS §2.10); replace with the warung's own photos before production |
 | Hero fallback | `public/assets/bowl.svg` | Illustrated bowl, 3 colors, 2 px ink lines, no text |
 | QRIS | `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR |
 | Favicon | `public/assets/favicon.svg` | PB monogram, yellow square, ink border |
 | Fonts | `public/assets/fonts/` | Self-hosted Archivo Black + Plus Jakarta Sans woff2 |
 
-If the hero photo is missing, the fallback illustration must look intentional. Do not show a broken image icon. Do not use a stock photo.
+If the hero photo or a menu photo is missing or fails to load, the fallback illustration must look intentional. Do not show a broken image icon. Temporary internet placeholder photos must be replaced with the warung's own photos before production launch.
 
 ## 10. Accessibility
 
@@ -660,4 +664,4 @@ If the hero photo is missing, the fallback illustration must look intentional. D
 - [ ] QRIS page: placeholder behavior when the image is missing.
 - [ ] Keyboard-only pass on both customer and admin flows.
 - [ ] Reduced-motion pass.
-- [ ] No purple/blue SaaS aesthetic, no stock photos.
+- [ ] No purple/blue SaaS aesthetic, no misleading stock photos; menu placeholders replaced by the warung's own photos before launch.

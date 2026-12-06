@@ -111,6 +111,7 @@ public/
     tiket.js
     util.js
     hero.jpg
+    menu/           Item preview photos (<item-id>.jpg)
     bowl.svg
     qris.png
     favicon.svg
@@ -145,7 +146,8 @@ npm run check          # syntax check
 - An item is sellable when `is_active = 1`, `is_available = 1`, and every required component is available.
 - Optional components never block an item. Sayur is optional for all mie.
 - Every status/stock write sets `updated_at` and `updated_by` (`system`, `admin`, `menu-sync`, later `bot`).
-- `menu.json` is the source of truth for names, prices, categories, and component links. D1 is the source of truth for current availability and store status.
+- `menu.json` is the source of truth for names, prices, categories, component links, and preview image paths (`imageUrl`, local files under `/assets/menu/`). D1 is the source of truth for current availability and store status.
+- Customer pages contain no link to `/kelola`. The operator opens `/kelola` directly; customer and admin surfaces stay separate.
 - Order codes are client-generated, 4 characters, and never stored server-side.
 
 ## 9. Definition of done (Phase 1)

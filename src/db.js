@@ -11,6 +11,7 @@ const ITEM_QUERY = `
     i.price,
     i.category,
     i.is_addon,
+    i.image_url AS item_image_url,
     i.is_available AS item_available,
     i.sort_order AS item_sort_order,
     i.updated_at AS item_updated_at,
@@ -82,6 +83,7 @@ async function loadItems(db) {
         price: row.price,
         category: row.category,
         isAddon: row.is_addon === 1,
+        imageUrl: row.item_image_url || null,
         isAvailable: row.item_available === 1,
         sortOrder: row.item_sort_order,
         updatedAt: row.item_updated_at,
@@ -138,6 +140,7 @@ function publicItem(item) {
     price: item.price,
     category: item.category,
     isAddon: item.isAddon,
+    imageUrl: item.imageUrl,
     available: item.available,
     components: item.components
   };
@@ -150,6 +153,7 @@ function adminItem(item) {
     price: item.price,
     category: item.category,
     isAddon: item.isAddon,
+    imageUrl: item.imageUrl,
     isAvailable: item.isAvailable,
     available: item.available,
     components: item.components,

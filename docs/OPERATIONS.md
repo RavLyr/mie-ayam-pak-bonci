@@ -111,7 +111,7 @@ npm run deploy
 
 ### 2.7 Create the admin PIN
 
-1. Open `https://<worker-domain>/kelola`.
+1. Open `https://<worker-domain>/kelola` directly. Customer pages deliberately contain no link to it; bookmark it on the operator's phone.
 2. The first visit shows the setup screen.
 3. Enter a 6-digit PIN twice. Avoid obvious PINs (`000000`, `123456`, repeated or sequential digits); the app rejects them.
 4. Save the PIN somewhere safe (password manager or a written note kept private). There is no email reset.
@@ -126,7 +126,34 @@ Replace `public/assets/qris.png` with the real QRIS image (at least 600×600, hi
 
 ### 2.9 Add the hero photo
 
-Replace `public/assets/hero.jpg` with the owner's photo (1600×1200 or 1200×1500, warm natural light, under 300 KB), then redeploy. If the photo is absent, the illustrated bowl fallback is used.
+Replace `public/assets/hero.jpg` with the owner's photo (1600×1200 or 1200×1500, warm natural light, under 300 KB), then redeploy. No menu sync is needed for a same-path replacement. If the photo is absent, the illustrated bowl fallback is used.
+
+The current `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo before production launch.
+
+### 2.10 Menu item photos
+
+Each item may have a preview photo. The path is `imageUrl` in `menu.json` (for example `/assets/menu/mie-ayam-bakso.jpg`), synced into D1 and returned by `/api/v1/menu`. The files themselves are static assets in `public/assets/menu/`, named after the item id, portrait crops of about 480×623 and under 80 KB each. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
+
+To replace a photo:
+
+1. Drop the new photo over `public/assets/menu/<item-id>.jpg` (same path, no sync needed), or save it under a new name and update `imageUrl` in `menu.json`.
+2. If `imageUrl` changed, run `npm run menu:sync` and `npm run menu:sync:remote`.
+3. Redeploy so Workers Static Assets uploads the changed files.
+
+Current files are temporary internet placeholders downloaded 2026-12-06. Replace all of them with the warung's own photos before production launch:
+
+| Item photo | Source |
+|---|---|
+| Hero gerobak, `mie-ayam-bakso.jpg`, `ceker.jpg`, `es-teh.jpg` | Real Pak Bonci photos from the warung's FoodMo listing gallery |
+| `mie-ayam.jpg` | Wikimedia Commons, "Mie ayam lima ribu rupiah.jpg" by Wiwik P, CC BY-SA 4.0 |
+| `pangsit.jpg` | Wikimedia Commons, "Pangsit ayam.jpg" by Wiwik P, CC BY-SA 4.0 |
+| `bakso.jpg` | Wikimedia Commons, "Bakso Daging Sapi 2.jpg" by SATELIT BM, CC BY-SA 4.0 |
+| `teh-hangat.jpg` | Wikimedia Commons, "RM Indorasa 3 - Teh Hangat 211442.jpg" by Abdul Hanif Arromy, CC BY-SA 4.0 |
+| `jeruk-hangat.jpg` | Wikimedia Commons, "Hot orange drink, Surya 88, Yogyakarta.jpg" by Crisco 1492, CC BY-SA 3.0 |
+| `kerupuk.jpg` | Wikimedia Commons, "Kerupuk puli kerupuk lempeng.JPG" by Midori, CC BY-SA 3.0 |
+| `mie-ayam-ceker.jpg` | Web photo of a Solo mie ayam ceker bowl (kumparan.com); rights not verified |
+| `mie-ayam-bakso-ceker.jpg` | Web photo of a mie ayam bakso ceker bowl (Pinterest-hosted); rights not verified |
+| `es-jeruk.jpg` | Web photo of an iced orange drink in a glass mug (Jagel seller listing); rights not verified |
 
 ## 3. Routine operations
 
@@ -162,7 +189,7 @@ Use the info banner for the announcement and close with reason + reopen estimate
 
 ### 3.5 Operator training (first week)
 
-- Bookmark `/kelola` on the home screen and log in once; the session lasts 7 days.
+- Bookmark `/kelola` on the home screen and log in once; the session lasts 7 days. There is no button or link to `/kelola` on the customer pages, by design; customers and the operator use separate surfaces.
 - Practice open and close with the confirmation dialogs.
 - Practice toggling ceker and sayur; show the customer page impact.
 - Set and clear the info banner.
@@ -171,7 +198,7 @@ Use the info banner for the announcement and close with reason + reopen estimate
 
 ## 4. Menu and price updates
 
-`menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, and component links.
+`menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, preview image paths (`imageUrl`), and component links. Changing an `imageUrl` needs a sync (local and remote); replacing the image file at the same path only needs a redeploy.
 
 1. Edit `menu.json`.
 2. Run `npm run menu:sync` locally and check the diff in the app.
@@ -204,7 +231,7 @@ Rules:
 }
 ```
 
-If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields.
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg`; see §2.10.
 
 ## 5. Admin PIN
 
@@ -279,6 +306,7 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |
 | All menu items show Habis | A shared component (mie/ayam) is off; check **Stok bahan**. |
+| Menu card shows the bowl illustration instead of a photo | The file at the item's `imageUrl` path is missing or failed to load; check `public/assets/menu/` and redeploy, or fix `imageUrl` in `menu.json` and re-sync. |
 
 ## 8. Security checklist
 

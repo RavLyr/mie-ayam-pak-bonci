@@ -176,14 +176,15 @@ ON CONFLICT(id) DO UPDATE SET
   lines.push('UPDATE menu_items SET is_active = 0 WHERE id NOT IN (' + itemIds.map(q).join(', ') + ');');
   for (const item of menu.items) {
     lines.push(
-      `INSERT INTO menu_items (id, name, description, price, category, is_addon, is_available, is_active, sort_order, updated_at, updated_by)
-VALUES (${q(item.id)}, ${q(item.name)}, ${q(item.description)}, ${item.price}, ${q(item.category)}, ${item.isAddon ? 1 : 0}, 1, 1, ${item.sortOrder}, ${now}, 'menu-sync')
+      `INSERT INTO menu_items (id, name, description, price, category, is_addon, image_url, is_available, is_active, sort_order, updated_at, updated_by)
+VALUES (${q(item.id)}, ${q(item.name)}, ${q(item.description)}, ${item.price}, ${q(item.category)}, ${item.isAddon ? 1 : 0}, ${item.imageUrl ? q(item.imageUrl) : 'NULL'}, 1, 1, ${item.sortOrder}, ${now}, 'menu-sync')
 ON CONFLICT(id) DO UPDATE SET
   name = excluded.name,
   description = excluded.description,
   price = excluded.price,
   category = excluded.category,
   is_addon = excluded.is_addon,
+  image_url = excluded.image_url,
   is_active = 1,
   sort_order = excluded.sort_order,
   updated_at = excluded.updated_at,

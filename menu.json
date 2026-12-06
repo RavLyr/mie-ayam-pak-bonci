@@ -15,6 +15,7 @@
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam.jpg",
       "sortOrder": 1,
       "components": [
         { "id": "mie", "optional": false },
@@ -29,6 +30,7 @@
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam-bakso.jpg",
       "sortOrder": 2,
       "components": [
         { "id": "mie", "optional": false },
@@ -44,6 +46,7 @@
       "price": 11000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam-ceker.jpg",
       "sortOrder": 3,
       "components": [
         { "id": "mie", "optional": false },
@@ -59,6 +62,7 @@
       "price": 12000,
       "category": "menu",
       "isAddon": false,
+      "imageUrl": "/assets/menu/mie-ayam-bakso-ceker.jpg",
       "sortOrder": 4,
       "components": [
         { "id": "mie", "optional": false },
@@ -75,6 +79,7 @@
       "price": 6000,
       "category": "tambahan",
       "isAddon": false,
+      "imageUrl": "/assets/menu/ceker.jpg",
       "sortOrder": 1,
       "components": [
         { "id": "ceker", "optional": false }
@@ -87,6 +92,7 @@
       "price": 2000,
       "category": "tambahan",
       "isAddon": false,
+      "imageUrl": "/assets/menu/pangsit.jpg",
       "sortOrder": 2,
       "components": [
         { "id": "pangsit", "optional": false }
@@ -95,10 +101,11 @@
     {
       "id": "bakso",
       "name": "Bakso",
-      "description": "Bakso sapi. Ditambahkan per mangkuk mie, bukan porsi terpisah.",
+      "description": "Bakso sapi per mangkuk mie, bukan porsi terpisah.",
       "price": 3000,
       "category": "tambahan",
       "isAddon": true,
+      "imageUrl": "/assets/menu/bakso.jpg",
       "sortOrder": 3,
       "components": [
         { "id": "bakso", "optional": false }
@@ -111,6 +118,7 @@
       "price": 2000,
       "category": "tambahan",
       "isAddon": false,
+      "imageUrl": "/assets/menu/kerupuk.jpg",
       "sortOrder": 4,
       "components": []
     },
@@ -121,6 +129,7 @@
       "price": 3000,
       "category": "minuman",
       "isAddon": false,
+      "imageUrl": "/assets/menu/es-teh.jpg",
       "sortOrder": 1,
       "components": []
     },
@@ -131,6 +140,7 @@
       "price": 5000,
       "category": "minuman",
       "isAddon": false,
+      "imageUrl": "/assets/menu/es-jeruk.jpg",
       "sortOrder": 2,
       "components": []
     },
@@ -141,6 +151,7 @@
       "price": 3000,
       "category": "minuman",
       "isAddon": false,
+      "imageUrl": "/assets/menu/teh-hangat.jpg",
       "sortOrder": 3,
       "components": []
     },
@@ -151,6 +162,7 @@
       "price": 5000,
       "category": "minuman",
       "isAddon": false,
+      "imageUrl": "/assets/menu/jeruk-hangat.jpg",
       "sortOrder": 4,
       "components": []
     }

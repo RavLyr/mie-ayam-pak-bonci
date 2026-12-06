@@ -3,12 +3,23 @@
 import { getPublicConfig } from './config.js';
 import {
   closeStore,
+  createComponent,
+  createItem,
   getAdminState,
+  getEditorState,
+  getItemRow,
   getPublicMenu,
+  listAllComponents,
   openStore,
+  removeItem,
   setComponentAvailable,
+  setItemActive,
   setItemAvailable,
-  updateInfo
+  setItemImageUrl,
+  setItemLinks,
+  updateInfo,
+  updateItem,
+  validateItemContent
 } from './db.js';
 import {
   changePin,
@@ -20,7 +31,13 @@ import {
   sessionCookie,
   setupPin
 } from './auth.js';
-import { checkOrigin, error, json, readJson } from './http.js';
+import { checkOrigin, error, httpError, json, readJson } from './http.js';
+import {
+  MAX_IMAGE_BYTES,
+  deleteMedia,
+  putMedia,
+  validateImageBytes
+} from './media.js';
 
 const CLOSE_REASONS = new Set([
   'Bahan habis',
@@ -193,6 +210,162 @@ async function handleAdmin(request, env, path) {
     );
     if (!changed) return error('not_found', 'Bahan tidak ditemukan.', 404);
     return json(await getAdminState(env.DB, env));
+  }
+
+  // --- Menu editor (ADR-0010) ------------------------------------------
+  // The editor edits item content and images. Component links are edited
+  // here too, but only against components that already exist; defining
+  // new components stays a menu.json + sync job.
+
+  if (path === '/editor' && request.method === 'GET') {
+    return json(await getEditorState(env.DB, env));
+  }
+
+  const editorLinksMatch = path.match(/^\/editor\/items\/([a-z0-9-]{2,60})\/links$/);
+  if (editorLinksMatch && request.method === 'PUT') {
+    const body = await readJson(request);
+    if (!Array.isArray(body.links)) {
+      return error('invalid_links', 'Daftar bahan tidak valid.', 400);
+    }
+    const known = new Set(
+      (await listAllComponents(env.DB)).map((c) => c.id)
+    );
+    const seen = new Set();
+    const links = [];
+    for (const link of body.links) {
+      if (!link || typeof link.id !== 'string' || !known.has(link.id)) {
+        return error('invalid_links', 'Bahan tidak dikenal.', 400);
+      }
+      if (seen.has(link.id)) {
+        return error('invalid_links', 'Bahan yang sama dipilih dua kali.', 400);
+      }
+      seen.add(link.id);
+      links.push({ id: link.id, optional: link.optional === true });
+    }
+    if (links.some((l) => l.optional && l.id !== 'sayur')) {
+      return error('invalid_links', 'Hanya sayur yang boleh opsional.', 400);
+    }
+    const item = await getItemRow(env.DB, editorLinksMatch[1]);
+    if (!item) return error('not_found', 'Menu tidak ditemukan.', 404);
+    await setItemLinks(env.DB, editorLinksMatch[1], links, new Date().toISOString());
+    return json(await getEditorState(env.DB, env));
+  }
+
+  if (path === '/editor/items' && request.method === 'POST') {
+    const body = await readJson(request);
+    const id = typeof body.id === 'string' ? body.id.trim() : '';
+    if (!/^[a-z0-9-]{2,60}$/.test(id)) {
+      return error('invalid_id', 'Nama menu pendek belum benar. Pakai huruf kecil dan tanda hubung.', 400);
+    }
+    const checked = validateItemContent(body);
+    if (checked.error) return error('invalid_item', checked.error, 400);
+    const result = await createItem(
+      env.DB, id, body.isAddon === true, checked.value,
+      new Date().toISOString()
+    );
+    if (result === 'exists') {
+      return error('exists', 'Menu dengan nama itu sudah ada.', 409);
+    }
+    return json(await getEditorState(env.DB, env));
+  }
+
+  const editorItemMatch = path.match(/^\/editor\/items\/([a-z0-9-]{2,60})$/);
+  if (editorItemMatch && request.method === 'PATCH') {
+    const body = await readJson(request);
+    const checked = validateItemContent(body);
+    if (checked.error) return error('invalid_item', checked.error, 400);
+    const result = await updateItem(
+      env.DB, editorItemMatch[1], checked.value, new Date().toISOString()
+    );
+    if (result === 'not_found') return error('not_found', 'Menu tidak ditemukan.', 404);
+    return json(await getEditorState(env.DB, env));
+  }
+  if (editorItemMatch && request.method === 'DELETE') {
+    const item = await getItemRow(env.DB, editorItemMatch[1]);
+    if (!item) return error('not_found', 'Menu tidak ditemukan.', 404);
+    // Clean up the R2 object too when the image lives there.
+    if (item.image_url && item.image_url.startsWith('/media/')) {
+      await deleteMedia(env, item.image_url.slice('/media/'.length));
+    }
+    await removeItem(env.DB, editorItemMatch[1], new Date().toISOString());
+    return json(await getEditorState(env.DB, env));
+  }
+
+  const editorActiveMatch = path.match(/^\/editor\/items\/([a-z0-9-]{2,60})\/active$/);
+  if (editorActiveMatch && request.method === 'PATCH') {
+    const body = await readJson(request);
+    if (typeof body.active !== 'boolean') {
+      return error('invalid_active', 'Nilai tampil harus true atau false.', 400);
+    }
+    const result = await setItemActive(
+      env.DB, editorActiveMatch[1], body.active, new Date().toISOString()
+    );
+    if (result === 'not_found') return error('not_found', 'Menu tidak ditemukan.', 404);
+    return json(await getEditorState(env.DB, env));
+  }
+
+  if (path === '/editor/components' && request.method === 'POST') {
+    const body = await readJson(request);
+    const id = typeof body.id === 'string' ? body.id.trim() : '';
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!/^[a-z0-9-]{2,40}$/.test(id) || name.length < 1 || name.length > 40) {
+      return error('invalid_component', 'Bahan baru belum benar.', 400);
+    }
+    const result = await createComponent(
+      env.DB, id, name, Number.isInteger(body.sortOrder) ? body.sortOrder : 99,
+      new Date().toISOString()
+    );
+    if (result === 'exists') {
+      return error('exists', 'Bahan dengan nama itu sudah ada.', 409);
+    }
+    return json(await getEditorState(env.DB, env));
+  }
+
+  const uploadMatch = path.match(/^\/editor\/items\/([a-z0-9-]{2,60})\/image$/);
+  if (uploadMatch && request.method === 'POST') {
+    const itemId = uploadMatch[1];
+    const item = await getItemRow(env.DB, itemId);
+    if (!item) return error('not_found', 'Menu tidak ditemukan.', 404);
+
+    const declared = Number(request.headers.get('Content-Length') || 0);
+    if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES + 65536) {
+      return error('payload_too_large', 'Gambar terlalu besar. Maksimal 2 MB.', 413);
+    }
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    const checked = validateImageBytes(bytes);
+    if (checked.error) return error('invalid_image', checked.error, 400);
+
+    const version = Date.now().toString(36);
+    const key = `menu/${itemId}-${version}.${checked.ext}`;
+    await putMedia(env, key, bytes, checked.contentType);
+    const imageUrl = `/media/${key}`;
+    const updated = await setItemImageUrl(
+      env.DB, itemId, imageUrl, new Date().toISOString()
+    );
+    if (updated !== 'ok') {
+      await deleteMedia(env, key);
+      return error('not_found', 'Menu tidak ditemukan.', 404);
+    }
+    // Best-effort cleanup of the previous R2 object.
+    if (item.image_url && item.image_url.startsWith('/media/') && item.image_url !== imageUrl) {
+      await deleteMedia(env, item.image_url.slice('/media/'.length)).catch(() => {});
+    }
+    return json(await getEditorState(env.DB, env));
+  }
+
+  const slotMatch = path.match(/^\/editor\/(hero|qris)$/);
+  if (slotMatch && request.method === 'POST') {
+    const slot = slotMatch[1];
+    const declared = Number(request.headers.get('Content-Length') || 0);
+    if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES + 65536) {
+      return error('payload_too_large', 'Gambar terlalu besar. Maksimal 2 MB.', 413);
+    }
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    const checked = validateImageBytes(bytes);
+    if (checked.error) return error('invalid_image', checked.error, 400);
+    const key = slot === 'hero' ? `hero.${checked.ext}` : `qris.${checked.ext}`;
+    await putMedia(env, key, bytes, checked.contentType);
+    return json(await getEditorState(env.DB, env));
   }
 
   const itemMatch = path.match(/^\/items\/([a-z0-9-]{2,60})$/);

@@ -2,6 +2,7 @@
 // Every write is serialized so two quick switches cannot overwrite each other.
 
 import {
+  Rp,
   actorLabel,
   clear,
   el,
@@ -14,6 +15,8 @@ import {
 const $ = (id) => document.getElementById(id);
 
 let state = null;
+let editorState = null;
+let pendingRemove = null;
 let authMode = 'login';
 let authBusy = false;
 let qrisOk = null;
@@ -62,6 +65,21 @@ function wireEvents() {
   $('close-cancel')?.addEventListener('click', () => $('close-dialog')?.close());
   $('pin-confirm')?.addEventListener('click', confirmPinChange);
   $('pin-cancel')?.addEventListener('click', () => $('pin-dialog')?.close());
+  $('remove-item-confirm')?.addEventListener('click', confirmRemoveItem);
+  $('remove-item-cancel')?.addEventListener('click', () =>
+    $('remove-item-dialog')?.close()
+  );
+  $('remove-item-dialog')?.addEventListener('close', () => {
+    pendingRemove = null;
+  });
+  $('new-item-form')?.addEventListener('submit', onNewItemSubmit);
+  $('new-component-form')?.addEventListener('submit', onNewComponentSubmit);
+  $('hero-input')?.addEventListener('change', (event) =>
+    uploadSlot('hero', event.target.files[0])
+  );
+  $('qris-input')?.addEventListener('change', (event) =>
+    uploadSlot('qris', event.target.files[0])
+  );
   $('pin-dialog')?.addEventListener('close', () => {
     pendingPin = null;
   });
@@ -238,8 +256,9 @@ function mutate(task) {
 async function loadState({ quiet = false } = {}) {
   try {
     await mutationQueue;
-    const fresh = await api('/state');
+    const [fresh, editor] = await Promise.all([api('/state'), api('/editor')]);
     state = fresh;
+    editorState = editor;
     $('auth-view').hidden = true;
     $('dashboard').hidden = false;
     render();
@@ -272,6 +291,7 @@ function render() {
   renderInfo();
   renderComponents();
   renderItems();
+  renderEditor();
   renderAllItems();
 }
 
@@ -522,6 +542,474 @@ function itemStatus(item) {
     className: 'is-no',
     note: 'Bahan tidak aktif.'
   };
+}
+
+// --- Menu editor (ADR-0010) ---------------------------------------------
+// Edits item content and images straight into D1/R2. No redeploy, no git.
+
+const CATEGORY_LABELS = { menu: 'Mie', tambahan: 'Tambahan', minuman: 'Minuman' };
+
+function renderEditor() {
+  const holder = $('editor-items');
+  if (!holder) return;
+  clear(holder);
+
+  const items = editorState?.items || [];
+  if (!items.length) {
+    holder.appendChild(el('p', 'muted', 'Belum ada menu.'));
+    return;
+  }
+
+  for (const item of items) {
+    holder.appendChild(buildEditorRow(item));
+  }
+  renderSlotPreviews();
+}
+
+function field(labelText, input) {
+  const wrap = el('label', 'editor-field');
+  wrap.appendChild(el('span', 'field-label', labelText));
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function textInput(value, attrs = {}) {
+  const input = document.createElement('input');
+  input.className = 'input';
+  input.type = attrs.type || 'text';
+  if (attrs.maxlength) input.maxLength = attrs.maxlength;
+  if (attrs.placeholder) input.placeholder = attrs.placeholder;
+  if (attrs.inputmode) input.inputMode = attrs.inputmode;
+  if (attrs.min !== undefined) input.min = String(attrs.min);
+  if (attrs.step) input.step = attrs.step;
+  input.value = value ?? '';
+  input.autocomplete = 'off';
+  return input;
+}
+
+function buildEditorRow(item) {
+  const row = el('div', 'editor-row');
+  if (!item.isActive) row.classList.add('is-hidden-item');
+
+  // Photo + upload
+  const photoWrap = el('div', 'editor-photo');
+  const img = document.createElement('img');
+  img.className = 'editor-thumb';
+  img.alt = item.name || 'Foto menu';
+  img.loading = 'lazy';
+  if (item.imageUrl) {
+    img.src = item.imageUrl;
+    img.addEventListener('error', () => {
+      img.src = '/assets/bowl.svg';
+    }, { once: true });
+  } else {
+    img.src = '/assets/bowl.svg';
+  }
+  photoWrap.appendChild(img);
+
+  const uploadLabel = el('label', 'btn btn-secondary btn-md editor-upload-label', 'Ganti foto');
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/jpeg,image/png,image/webp';
+  fileInput.className = 'visually-hidden';
+  fileInput.setAttribute('aria-label', `Ganti foto ${item.name}`);
+  uploadLabel.appendChild(fileInput);
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) uploadItemImage(item.id, fileInput.files[0]);
+    fileInput.value = '';
+  });
+  photoWrap.appendChild(uploadLabel);
+  photoWrap.appendChild(
+    el('p', 'field-help', 'JPG/PNG/WebP, maks 2 MB.')
+  );
+  row.appendChild(photoWrap);
+
+  // Editable fields
+  const fields = el('div', 'editor-fields');
+  const nameInput = textInput(item.name, { maxlength: 60 });
+  fields.appendChild(field('Nama menu', nameInput));
+
+  const descInput = textInput(item.description || '', { maxlength: 160 });
+  fields.appendChild(field('Keterangan', descInput));
+  const descCount = el('span', 'counter', `${descInput.value.length}/160`);
+  descInput.addEventListener('input', () => {
+    descCount.textContent = `${descInput.value.length}/160`;
+  });
+  const descMeta = el('div', 'field-meta');
+  descMeta.appendChild(el('span', 'field-help', 'Satu kalimat pendek.'));
+  descMeta.appendChild(descCount);
+  fields.appendChild(descMeta);
+
+  const priceInput = textInput(item.price, {
+    type: 'number', inputmode: 'numeric', min: 0, step: 500, placeholder: '11000'
+  });
+  fields.appendChild(field('Harga (Rp)', priceInput));
+
+  const catSelect = document.createElement('select');
+  catSelect.className = 'input';
+  for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = label;
+    if (item.category === key) opt.selected = true;
+    catSelect.appendChild(opt);
+  }
+  fields.appendChild(field('Golongan', catSelect));
+
+  // Component links (required/optional). Single source of truth for the
+  // save payload; the server re-validates everything again.
+  const linksWrap = el('div', 'editor-links');
+  linksWrap.appendChild(el('p', 'field-label', 'Bahan menu ini'));
+  const linkChecks = new Map();
+  const components = editorState?.components || [];
+  if (!components.length) {
+    linksWrap.appendChild(el('p', 'field-help', 'Belum ada bahan. Tambah bahan di bawah dulu.'));
+  }
+  for (const comp of components) {
+    const current = (item.links || []).find((l) => l.id === comp.id);
+    const chip = el('label', 'editor-link-chip');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = Boolean(current);
+    box.dataset.component = comp.id;
+    box.addEventListener('change', () => {
+      optBox.disabled = !box.checked;
+      if (!box.checked) optBox.checked = false;
+    });
+    const optBox = document.createElement('input');
+    optBox.type = 'checkbox';
+    optBox.checked = Boolean(current?.optional);
+    optBox.disabled = !box.checked;
+    optBox.dataset.componentOptional = comp.id;
+    chip.appendChild(box);
+    chip.appendChild(el('span', '', comp.name));
+    const optLabel = el('span', 'editor-link-opt');
+    optLabel.appendChild(optBox);
+    optLabel.appendChild(el('span', '', 'boleh tidak pakai'));
+    chip.appendChild(optLabel);
+    linksWrap.appendChild(chip);
+    linkChecks.set(comp.id, { box, optBox });
+  }
+  fields.appendChild(linksWrap);
+
+  const errorNode = el('p', 'field-error');
+  errorNode.setAttribute('role', 'alert');
+  fields.appendChild(errorNode);
+
+  // Actions
+  const actions = el('div', 'button-row editor-actions');
+  const saveBtn = el('button', 'btn btn-primary btn-lg', 'Simpan menu');
+  saveBtn.type = 'button';
+  saveBtn.addEventListener('click', () =>
+    saveEditorItem(item, { nameInput, descInput, priceInput, catSelect, linkChecks, errorNode, saveBtn })
+  );
+  actions.appendChild(saveBtn);
+
+  const visibilityBtn = el(
+    'button',
+    'btn btn-ghost btn-lg',
+    item.isActive ? 'Sembunyikan' : 'Tampilkan'
+  );
+  visibilityBtn.type = 'button';
+  visibilityBtn.addEventListener('click', () =>
+    toggleItemVisibility(item, visibilityBtn)
+  );
+  actions.appendChild(visibilityBtn);
+
+  const removeBtn = el('button', 'btn btn-ghost btn-lg editor-danger', 'Hapus');
+  removeBtn.type = 'button';
+  removeBtn.addEventListener('click', () => {
+    pendingRemove = item;
+    $('remove-item-text').textContent =
+      `Menu "${item.name}" akan dihapus dari daftar. ` +
+      'Pembeli tidak lagi melihatnya. Tindakan ini tidak bisa dibatalkan.';
+    $('remove-item-dialog')?.showModal();
+  });
+  actions.appendChild(removeBtn);
+  fields.appendChild(actions);
+
+  row.appendChild(fields);
+  return row;
+}
+
+async function saveEditorItem(item, refs) {
+  const { nameInput, descInput, priceInput, catSelect, linkChecks, errorNode, saveBtn } = refs;
+  errorNode.textContent = '';
+
+  const name = nameInput.value.trim();
+  const description = descInput.value.trim();
+  const price = Number(priceInput.value);
+  if (name.length < 1 || name.length > 60) {
+    errorNode.textContent = 'Nama menu harus 1 sampai 60 karakter.';
+    nameInput.focus();
+    return;
+  }
+  if (description.length > 160) {
+    errorNode.textContent = 'Keterangan maksimal 160 karakter.';
+    descInput.focus();
+    return;
+  }
+  if (!Number.isInteger(price) || price < 0) {
+    errorNode.textContent = 'Harga belum benar. Isi angka rupiah.';
+    priceInput.focus();
+    return;
+  }
+
+  const links = [];
+  for (const [id, { box, optBox }] of linkChecks.entries()) {
+    if (box.checked) links.push({ id, optional: optBox.checked && id === 'sayur' });
+  }
+  const optionalBad = [...linkChecks.entries()].find(
+    ([id, { box, optBox }]) => box.checked && optBox.checked && id !== 'sayur'
+  );
+  if (optionalBad) {
+    errorNode.textContent = 'Hanya sayur yang boleh "boleh tidak pakai".';
+    return;
+  }
+
+  setBusy(saveBtn, true, 'Menyimpan…');
+  try {
+    const fresh = await mutate(async () => {
+      const afterContent = await api(`/editor/items/${item.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name,
+          description,
+          price,
+          category: catSelect.value,
+          imageUrl: refs.imageUrl !== undefined ? refs.imageUrl : (item.imageUrl || '')
+        })
+      });
+      const afterLinks = await api(`/editor/items/${item.id}/links`, {
+        method: 'PUT',
+        body: JSON.stringify({ links })
+      });
+      return afterLinks || afterContent;
+    });
+    editorState = fresh;
+    toast(`Menu "${name}" disimpan.`);
+    // Reload stock state too so prices/stock stay consistent everywhere.
+    await loadState({ quiet: true });
+  } catch (problem) {
+    if (!isAuthProblem(problem)) {
+      errorNode.textContent = problem.message || 'Menu gagal disimpan. Coba lagi.';
+    }
+  } finally {
+    setBusy(saveBtn, false);
+  }
+}
+
+async function toggleItemVisibility(item, button) {
+  setBusy(button, true, 'Menyimpan…');
+  try {
+    const fresh = await mutate(() =>
+      api(`/editor/items/${item.id}/active`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active: !item.isActive })
+      })
+    );
+    editorState = fresh;
+    toast(item.isActive ? `Menu "${item.name}" disembunyikan.` : `Menu "${item.name}" ditampilkan.`);
+    await loadState({ quiet: true });
+  } catch (problem) {
+    if (!isAuthProblem(problem)) {
+      toast(problem.message || 'Menu gagal diubah. Coba lagi.');
+    }
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+async function confirmRemoveItem() {
+  if (!pendingRemove) return;
+  const item = pendingRemove;
+  const button = $('remove-item-confirm');
+  setBusy(button, true, 'Menghapus…');
+  try {
+    const fresh = await mutate(() =>
+      api(`/editor/items/${item.id}`, { method: 'DELETE' })
+    );
+    editorState = fresh;
+    $('remove-item-dialog')?.close();
+    toast(`Menu "${item.name}" dihapus.`);
+    await loadState({ quiet: true });
+  } catch (problem) {
+    $('remove-item-dialog')?.close();
+    if (!isAuthProblem(problem)) {
+      toast(problem.message || 'Menu gagal dihapus. Coba lagi.');
+    }
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+async function uploadItemImage(itemId, file) {
+  if ((file.size || 0) > 2 * 1024 * 1024) {
+    toast('Gambar terlalu besar. Maksimal 2 MB.');
+    return;
+  }
+  try {
+    const fresh = await mutate(async () => {
+      const response = await fetch(`/api/v1/admin/editor/items/${itemId}/image`, {
+        method: 'POST',
+        body: file
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = data?.error?.message || 'Foto gagal diunggah. Coba lagi.';
+        const err = new Error(message);
+        err.code = data?.error?.code || 'error';
+        err.status = response.status;
+        throw err;
+      }
+      return data;
+    });
+    editorState = fresh;
+    toast('Foto menu diganti.');
+    await loadState({ quiet: true });
+  } catch (problem) {
+    if (isAuthProblem(problem)) {
+      handleAuthProblem(problem);
+      return;
+    }
+    toast(problem.message || 'Foto gagal diunggah. Coba lagi.');
+  }
+}
+
+async function uploadSlot(slot, file) {
+  if (!file) return;
+  if ((file.size || 0) > 2 * 1024 * 1024) {
+    toast('Gambar terlalu besar. Maksimal 2 MB.');
+    return;
+  }
+  try {
+    const fresh = await mutate(async () => {
+      const response = await fetch(`/api/v1/admin/editor/${slot}`, {
+        method: 'POST',
+        body: file
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = data?.error?.message || 'Gambar gagal diunggah. Coba lagi.';
+        const err = new Error(message);
+        err.code = data?.error?.code || 'error';
+        err.status = response.status;
+        throw err;
+      }
+      return data;
+    });
+    editorState = fresh;
+    toast(slot === 'hero' ? 'Foto besar diganti.' : 'QRIS diganti.');
+    renderSlotPreviews();
+  } catch (problem) {
+    if (isAuthProblem(problem)) {
+      handleAuthProblem(problem);
+      return;
+    }
+    toast(problem.message || 'Gambar gagal diunggah. Coba lagi.');
+  }
+}
+
+function renderSlotPreviews() {
+  const heroPreview = $('hero-preview');
+  if (heroPreview) {
+    heroPreview.src = '/media/hero.jpg';
+    heroPreview.hidden = false;
+    heroPreview.addEventListener('error', () => {
+      heroPreview.src = '/assets/hero.jpg';
+    }, { once: true });
+  }
+  const qrisPreview = $('qris-preview');
+  if (qrisPreview) {
+    qrisPreview.src = '/media/qris.png';
+    qrisPreview.hidden = false;
+    qrisPreview.addEventListener('error', () => {
+      qrisPreview.src = '/assets/qris.png';
+    }, { once: true });
+  }
+}
+
+async function onNewItemSubmit(event) {
+  event.preventDefault();
+  const errorNode = $('new-item-error');
+  errorNode.textContent = '';
+
+  const id = $('new-item-id').value.trim().toLowerCase();
+  const name = $('new-item-name').value.trim();
+  const price = Number($('new-item-price').value);
+  const category = $('new-item-category').value;
+  const description = $('new-item-desc').value.trim();
+
+  if (!/^[a-z0-9-]{2,60}$/.test(id)) {
+    errorNode.textContent = 'Nama pendek belum benar. Pakai huruf kecil dan tanda hubung.';
+    $('new-item-id').focus();
+    return;
+  }
+  if (name.length < 1 || name.length > 60) {
+    errorNode.textContent = 'Nama menu harus 1 sampai 60 karakter.';
+    $('new-item-name').focus();
+    return;
+  }
+  if (!Number.isInteger(price) || price < 0) {
+    errorNode.textContent = 'Harga belum benar. Isi angka rupiah.';
+    $('new-item-price').focus();
+    return;
+  }
+
+  const submit = event.target.querySelector('button[type="submit"]');
+  setBusy(submit, true, 'Menambah…');
+  try {
+    const fresh = await mutate(() =>
+      api('/editor/items', {
+        method: 'POST',
+        body: JSON.stringify({ id, name, description, price, category, isAddon: false, imageUrl: '' })
+      })
+    );
+    editorState = fresh;
+    event.target.reset();
+    toast(`Menu "${name}" ditambah. Ganti fotonya di daftar atas.`);
+    await loadState({ quiet: true });
+  } catch (problem) {
+    if (!isAuthProblem(problem)) {
+      errorNode.textContent = problem.message || 'Menu gagal ditambah. Coba lagi.';
+    }
+  } finally {
+    setBusy(submit, false);
+  }
+}
+
+async function onNewComponentSubmit(event) {
+  event.preventDefault();
+  const errorNode = $('new-component-error');
+  errorNode.textContent = '';
+
+  const id = $('new-component-id').value.trim().toLowerCase();
+  const name = $('new-component-name').value.trim();
+  if (!/^[a-z0-9-]{2,40}$/.test(id) || name.length < 1 || name.length > 40) {
+    errorNode.textContent = 'Bahan baru belum benar.';
+    return;
+  }
+
+  const submit = event.target.querySelector('button[type="submit"]');
+  setBusy(submit, true, 'Menambah…');
+  try {
+    const fresh = await mutate(() =>
+      api('/editor/components', {
+        method: 'POST',
+        body: JSON.stringify({ id, name })
+      })
+    );
+    editorState = fresh;
+    event.target.reset();
+    toast(`Bahan "${name}" ditambah.`);
+    await loadState({ quiet: true });
+  } catch (problem) {
+    if (!isAuthProblem(problem)) {
+      errorNode.textContent = problem.message || 'Bahan gagal ditambah. Coba lagi.';
+    }
+  } finally {
+    setBusy(submit, false);
+  }
 }
 
 // --- Mutations ------------------------------------------------------------

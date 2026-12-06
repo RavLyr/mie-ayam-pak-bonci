@@ -116,7 +116,7 @@ Shadows:
 - Hero: yellow background with a subtle halftone dot pattern and 2–3 diagonal chili-red stripes.
 - Sticker badges: white or yellow, 2 px ink border, slight rotation (-4° to -8°), hard shadow.
 - Illustration: simple line/solid shapes, 2–3 colors, for empty states and image fallbacks.
-- Menu photos: real dish photos stored locally under `public/assets/menu/`, portrait crops that keep the bowl or glass centered. No decorative stock imagery unrelated to the dish.
+- Menu photos: real dish photos served from `/media/menu/*` (R2), falling back to the static crops under `public/assets/menu/`. Portrait crops keep the bowl or glass centered. No decorative stock imagery unrelated to the dish.
 - Optional paper grain: very subtle, low opacity, never behind body text.
 - Do not use gradients on buttons or cards.
 
@@ -463,6 +463,14 @@ Note under step 4: “Kamu pesan kurir sendiri setelah total dikonfirmasi.”
 - Rows: Kerupuk, Es Teh, Es Jeruk, Teh Hangat, Jeruk Hangat.
 - Same switch pattern.
 
+**Menu editor card (ADR-0010)**
+
+- Title: “Menu dan harga”. Helper: “Ubah nama, keterangan, harga, dan foto. Perubahan langsung tampil ke pembeli.”
+- One editor row per item (including hidden ones): photo thumbnail (120 px, 180 px tall on phones ≤ 480 px) with “Ganti foto” upload label, then name, description with counter, price, category select, required/optional component checkboxes (“boleh tidak pakai”, only `sayur` enabled as optional), and Simpan / Sembunyikan-Tampilkan / Hapus actions.
+- Hidden items are dimmed and labeled through the toggle action; delete opens a confirmation dialog naming the item.
+- Below the rows: “Tambah menu baru” form (short id, name, price, category, description), “Bahan baru” form (short id + name), and the hero/QRIS photo slots with previews.
+- All controls ≥ 56 px high (admin); upload inputs are visually hidden but reachable through their labels.
+
 **All menu status (collapsible)**
 
 - `<details>` summary: “Lihat status semua menu”.
@@ -621,7 +629,7 @@ See `docs/SPEC.md` §12 for the exact templates.
 | Asset | Path | Spec |
 |---|---|---|
 | Hero photo | `public/assets/hero.jpg` | 1600×1200 or 1200×1500, warm natural light, the warung/bowl, <300 KB, WebP/JPEG. Current file is a temporary placeholder photo of Pak Bonci's gerobak from its FoodMo listing |
-| Menu item photos | `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each, referenced by `imageUrl` in `menu.json`. Current files are internet placeholders (see OPERATIONS §2.10); replace with the warung's own photos before production |
+| Menu item photos | R2 `menu/<item-id>-<version>.ext`, served at `/media/menu/*`; static fallback `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each (uploads accepted up to 2 MB / 2000 px, validated server-side). Current static files are internet placeholders (see OPERATIONS §2.11); replace with the warung's own photos before production |
 | Hero fallback | `public/assets/bowl.svg` | Illustrated bowl, 3 colors, 2 px ink lines, no text |
 | QRIS | `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR |
 | Favicon | `public/assets/favicon.svg` | PB monogram, yellow square, ink border |

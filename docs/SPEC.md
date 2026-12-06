@@ -35,7 +35,6 @@ The operator uses `/kelola` to open/close the warung, announce temporary closure
 - No automatic open/close schedule.
 - No microservices, Redis, queues, cron jobs, or complex RBAC.
 - No analytics dashboard.
-- No menu/price editor in `/kelola`.
 - No customer phone number, street address, bank account, or full name.
 - No dine-in checkout or table numbers.
 - No autonomous WhatsApp bot in Phase 1.
@@ -136,13 +135,13 @@ The operator never toggles each affected item manually. One component toggle cas
 
 ### 6.4 Menu source of truth
 
-- `menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, preview image paths (`imageUrl`), component definitions, and item-component links.
-- `npm run menu:sync` validates `menu.json` and upserts it into D1.
-- D1 is the source of truth for current availability and store status.
-- Syncing preserves existing `is_available` values. Removing an item from `menu.json` marks it inactive; it does not delete history.
+- `menu.json` is the source of truth for menu structure: component definitions, item-component links, add-on flags, and sort order. It also seeds item content (names, descriptions, prices, categories, `imageUrl`).
+- `npm run menu:sync` validates `menu.json` and upserts it into D1. On rows that already exist it refreshes structure only and preserves editor-owned content (`name`, `description`, `price`, `category`, `image_url`) and `is_available` (ADR-0010).
+- D1 is the runtime source of truth for item content and for current availability and store status. The `/kelola` editor edits content, visibility, and images directly.
+- Removing an item from `menu.json` marks it inactive; it does not delete history.
 - New components and items are inserted with `is_available = 1`. The next “Buka warung” also resets them.
 - Removing a component marks it inactive. Required links to an inactive component make the item unsellable; optional links are treated as unavailable and do not block.
-- `/kelola` does not edit prices or menu structure. Price changes are a deploy-time action by the son.
+- Item photos are uploaded to R2 (`MEDIA` bucket) and served from `/media/*`; the static files under `public/assets/menu/` are the graceful fallback until real uploads replace them (ADR-0010).
 
 Shape of `menu.json`:
 
@@ -431,16 +430,44 @@ A collapsible “Lihat status semua menu” section lists every item with Tersed
 - Confirm button: “Buka warung”.
 - Cancel returns without changes.
 
-### 9.5 What `/kelola` does not do
+### 9.5 Menu editor
 
-- No price editor.
-- No add/remove menu items.
-- No add/remove components.
+The dashboard contains a fifth card, **Menu dan harga** (ADR-0010):
+
+- One row per item (including hidden ones): photo thumbnail + “Ganti foto”
+  upload, name, description (max 160 chars), price, category (Mie /
+  Tambahan / Minuman), component links with a per-link “boleh tidak
+  pakai” (optional) checkbox — only `sayur` may be optional — and
+  Simpan / Sembunyikan-Tampilkan / Hapus actions.
+- Save writes name, description, price, category, and links in D1 and
+  bumps `updated_at` / `updated_by = 'admin'`; the customer page picks
+  the change up on its next refresh (≤ 60 s).
+- Visibility toggles `is_active`; hidden items leave the public menu
+  immediately but stay editable here. Delete is hard: row + links +
+  R2 object are removed, so a later sync cannot resurrect it.
+- “Tambah menu baru” creates an item by short id (required, immutable),
+  name, price, category, and description. “Bahan baru” creates a
+  component. New items start available and visible.
+- Photo uploads (per item, plus the hero and QRIS slots in the same
+  card) go to R2 under `menu/<item-id>-<version>.ext`. The server
+  validates by magic bytes (JPEG/PNG/WebP), size ≤ 2 MB, dimensions
+  ≤ 2000 px; client filename and Content-Type are ignored. The new
+  `/media/...` URL is stored on the row and the old R2 object is
+  deleted best-effort. `GET /media/*` is served by the Worker from R2,
+  falling back to the static placeholder assets when no object exists.
+
+### 9.6 What `/kelola` does not do
+
+- No component definition editor beyond “add”: renaming or deleting a
+  component stays a `menu.json` + sync job (it would break the stock
+  cascade silently).
 - No order list.
 - No analytics.
 - No customer data.
 
-Menu and price changes go through `menu.json` + `npm run menu:sync`.
+Structural changes (components, links, add-on flag) still go through
+`menu.json` + `npm run menu:sync`; content and photos are edited in
+`/kelola`.
 
 ## 10. Data model
 
@@ -468,7 +495,7 @@ Menu and price changes go through `menu.json` + `npm run menu:sync`.
 | `price` | INTEGER | Rupiah, no decimals |
 | `category` | TEXT | `menu`, `tambahan`, `minuman` |
 | `is_addon` | INTEGER 0/1 | Bakso only |
-| `image_url` | TEXT | Nullable; local preview path under `/assets/menu/`, synced from `menu.json` |
+| `image_url` | TEXT | Nullable; preview path. `/media/menu/<id>-<version>.ext` (R2, editor uploads) or a static fallback path under `/assets/menu/` (seeded from `menu.json`, ADR-0010) |
 | `is_available` | INTEGER 0/1 | Manual item-level stock |
 | `is_active` | INTEGER 0/1 | Exists in current menu |
 | `sort_order` | INTEGER | Display order |
@@ -610,6 +637,15 @@ All admin endpoints except `session`, `setup`, `login`, and `logout` require a v
 | PATCH | `/admin/store/info` | `{ info }` | Updates banner, returns state |
 | PATCH | `/admin/components/:id` | `{ available: boolean }` | Toggles component, returns state |
 | PATCH | `/admin/items/:id` | `{ available: boolean }` | Toggles item, returns state |
+| GET | `/admin/editor` | — | Full editor state: all items (incl. hidden) with content + links, all components |
+| POST | `/admin/editor/items` | `{ id, name, description, price, category, isAddon?, imageUrl? }` | Creates item; 409 if id exists |
+| PATCH | `/admin/editor/items/:id` | `{ name, description, price, category, imageUrl }` | Updates item content |
+| DELETE | `/admin/editor/items/:id` | — | Hard-deletes item + links (+ R2 object) |
+| PATCH | `/admin/editor/items/:id/active` | `{ active: boolean }` | Shows/hides item (`is_active`) |
+| PUT | `/admin/editor/items/:id/links` | `{ links: [{ id, optional }] }` | Replaces component links; only `sayur` may be optional |
+| POST | `/admin/editor/components` | `{ id, name, sortOrder? }` | Creates component |
+| POST | `/admin/editor/items/:id/image` | raw image bytes (≤ 2 MB) | Validates JPEG/PNG/WebP by magic bytes, stores in R2, sets `image_url` |
+| POST | `/admin/editor/hero` \| `/admin/editor/qris` | raw image bytes (≤ 2 MB) | Stores `hero.*` / `qris.*` in R2 |
 | POST | `/admin/pin` | `{ currentPin, newPin }` | Rotates PIN + session secret, returns new cookie; 429 after 5 wrong current PINs in 15 minutes |
 
 All non-GET admin requests must send an `Origin` header matching the deployment origin. Missing or mismatched origins return `403 forbidden_origin`.
@@ -780,8 +816,8 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 - **Security:** prepared SQL; HttpOnly cookie; SameSite=Lax; Secure on HTTPS; HSTS on HTTPS; required same-origin `Origin` on state-changing admin requests; atomic PIN rate limit with a separate change-PIN bucket; logout revokes sessions; constant-time hash comparison; no secrets in client; no PII logs; CSP restricted to self; `X-Content-Type-Options: nosniff`; `Referrer-Policy: same-origin`; `frame-ancestors 'none'`; dynamic text rendered with `textContent`, not `innerHTML`.
 - **Privacy:** nickname + order only; no phone/address/bank; no analytics that collect PII.
 - **Reliability:** D1 is the single runtime store; no queue; graceful error states; WhatsApp copy fallback.
-- **Cost:** Cloudflare Workers free tier + D1 free tier (500 MB, 7-day Time Travel). No paid services in Phase 1.
-- **Maintainability:** one Worker, six source modules, plain HTML/CSS/JS, one migration, one menu sync script.
+- **Cost:** Cloudflare Workers free tier + D1 free tier (500 MB, 7-day Time Travel) + R2 free tier (10 GB-month storage, class A/B operations). No paid services in Phase 1.
+- **Maintainability:** one Worker, source modules (`index`, `api`, `auth`, `db`, `config`, `http`, `media`), plain HTML/CSS/JS, migrations, one menu sync script.
 
 ## 15. Acceptance criteria (Phase 1)
 
@@ -805,6 +841,10 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 18. When all items are unavailable, the customer sees a banner and checkout is blocked; the store is not auto-closed.
 19. No customer phone number, address, bank account, or full name is requested or stored.
 20. `npm run check` passes and the mobile flow is manually verified.
+21. The operator can edit name, description, price, and category in `/kelola` and see the change on the customer page without a redeploy.
+22. The operator can replace an item photo, the hero photo, and the QRIS image from `/kelola`; uploads are validated server-side (type by magic bytes, ≤ 2 MB, ≤ 2000 px) and served from `/media/*`.
+23. Hiding an item removes it from the public menu; deleting it removes the row, its links, and its R2 object so a later sync cannot resurrect it.
+24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
 
 ## 16. Phase plan
 
@@ -837,7 +877,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 
 - Real `[WA_NUMBER]` for orders.
 - Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.)
-- Static QRIS image (replace the placeholder).
+- Static QRIS image (replace the placeholder; can now be uploaded from `/kelola` to R2 instead of committing a file).
 - Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
 - Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.10). Replace all of them with the warung's own photos before production launch.
 - Choose the Phase 2 WhatsApp gateway/provider.

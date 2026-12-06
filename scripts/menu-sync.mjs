@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Validates menu.json against menu.schema.json, then syncs it into D1.
-// menu.json owns menu structure and prices. D1 owns availability and status.
+// menu.json owns menu structure (components, links, add-on flags, order).
+// Content that the /kelola editor owns (name, description, price,
+// category, imageUrl) is seeded from here on first insert and preserved
+// on later syncs (ADR-0010). D1 owns availability and status.
 
 import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
@@ -178,14 +181,10 @@ ON CONFLICT(id) DO UPDATE SET
     lines.push(
       `INSERT INTO menu_items (id, name, description, price, category, is_addon, image_url, is_available, is_active, sort_order, updated_at, updated_by)
 VALUES (${q(item.id)}, ${q(item.name)}, ${q(item.description)}, ${item.price}, ${q(item.category)}, ${item.isAddon ? 1 : 0}, ${item.imageUrl ? q(item.imageUrl) : 'NULL'}, 1, 1, ${item.sortOrder}, ${now}, 'menu-sync')
+-- Note: on conflict only structure is refreshed; editor-owned content
+-- (name/description/price/category/image_url) is preserved (ADR-0010).
 ON CONFLICT(id) DO UPDATE SET
-  name = excluded.name,
-  description = excluded.description,
-  price = excluded.price,
-  category = excluded.category,
   is_addon = excluded.is_addon,
-  image_url = excluded.image_url,
-  is_active = 1,
   sort_order = excluded.sort_order,
   updated_at = excluded.updated_at,
   updated_by = 'menu-sync';`

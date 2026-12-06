@@ -56,7 +56,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
 - Opening the warung resets all stock to available. Closing does not reset stock. Do not add automatic open/close schedules.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
-- `/kelola` has no price or menu editor. Menu changes go through `menu.json` + the sync script.
+- `/kelola` edits item content (name, description, price, category) and item visibility, and uploads photos to R2 (`MEDIA` bucket, served from `/media/*`). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
 
 ### Privacy and security
 
@@ -146,7 +146,7 @@ npm run check          # syntax check
 - An item is sellable when `is_active = 1`, `is_available = 1`, and every required component is available.
 - Optional components never block an item. Sayur is optional for all mie.
 - Every status/stock write sets `updated_at` and `updated_by` (`system`, `admin`, `menu-sync`, later `bot`).
-- `menu.json` is the source of truth for names, prices, categories, component links, and preview image paths (`imageUrl`, local files under `/assets/menu/`). D1 is the source of truth for current availability and store status.
+- `menu.json` is the source of truth for structure (components, links, add-on flags, sort order) and the seed for item content. D1 is the runtime source of truth for item content (edited in `/kelola`), availability, and store status. Photos uploaded in `/kelola` live in R2 (`MEDIA`, `/media/*`); the files under `/assets/menu/` are fallback placeholders only.
 - Customer pages contain no link to `/kelola`. The operator opens `/kelola` directly; customer and admin surfaces stay separate.
 - Order codes are client-generated, 4 characters, and never stored server-side.
 

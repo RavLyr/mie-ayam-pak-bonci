@@ -111,6 +111,80 @@
         <div id="item-rows" class="switch-list"></div>
       </section>
 
+      <section class="card" aria-labelledby="editor-title">
+        <h2 id="editor-title">Menu dan harga</h2>
+        <p class="muted">Ubah nama, keterangan, harga, dan foto. Perubahan langsung tampil ke pembeli.</p>
+
+        <div id="editor-items" class="editor-list"></div>
+
+        <div class="editor-add">
+          <h3>Tambah menu baru</h3>
+          <form id="new-item-form" novalidate>
+            <label class="field-label" for="new-item-id">Nama pendek menu</label>
+            <input id="new-item-id" class="input" type="text" placeholder="contoh: mie-ayam-telur" autocomplete="off">
+            <p class="field-help">Huruf kecil dan tanda hubung saja. Sekali dipakai, nama ini tidak bisa diganti.</p>
+
+            <label class="field-label" for="new-item-name">Nama menu</label>
+            <input id="new-item-name" class="input" type="text" maxlength="60" autocomplete="off">
+
+            <label class="field-label" for="new-item-price">Harga (Rp)</label>
+            <input id="new-item-price" class="input" type="number" inputmode="numeric" min="0" step="500" placeholder="11000">
+
+            <label class="field-label" for="new-item-category">Golongan</label>
+            <select id="new-item-category" class="input">
+              <option value="menu">Mie</option>
+              <option value="tambahan">Tambahan</option>
+              <option value="minuman">Minuman</option>
+            </select>
+
+            <label class="field-label" for="new-item-desc">Keterangan</label>
+            <input id="new-item-desc" class="input" type="text" maxlength="160" autocomplete="off">
+
+            <p id="new-item-error" class="field-error" role="alert"></p>
+            <button class="btn btn-primary btn-lg" type="submit">Tambah menu</button>
+          </form>
+
+          <h3>Bahan baru</h3>
+          <form id="new-component-form" novalidate>
+            <div class="button-row">
+              <div class="field-grow">
+                <label class="field-label" for="new-component-id">Nama pendek bahan</label>
+                <input id="new-component-id" class="input" type="text" placeholder="contoh: telur" autocomplete="off">
+              </div>
+              <div class="field-grow">
+                <label class="field-label" for="new-component-name">Nama bahan</label>
+                <input id="new-component-name" class="input" type="text" maxlength="40" autocomplete="off" placeholder="Telur">
+              </div>
+            </div>
+            <p class="field-help">Bahan baru belum dipakai menu mana pun. Centang bahan di menu yang mau memakainya.</p>
+            <p id="new-component-error" class="field-error" role="alert"></p>
+            <button class="btn btn-secondary btn-lg" type="submit">Tambah bahan</button>
+          </form>
+
+          <h3>Foto besar warung</h3>
+          <p class="muted">Foto di bagian atas halaman menu.</p>
+          <div class="editor-slot-row">
+            <img id="hero-preview" class="editor-slot-preview" alt="Pratinjau foto besar" hidden>
+            <div>
+              <label class="btn btn-secondary btn-lg editor-upload-label" for="hero-input">Ganti foto besar</label>
+              <input id="hero-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB. Kotak 4 banding 3 paling pas.</p>
+            </div>
+          </div>
+
+          <h3>Gambar QRIS</h3>
+          <p class="muted">Gambar QRIS di halaman cara bayar. Jangan bagikan ke siapa pun selain pembeli.</p>
+          <div class="editor-slot-row">
+            <img id="qris-preview" class="editor-slot-preview" alt="Pratinjau QRIS" hidden>
+            <div>
+              <label class="btn btn-secondary btn-lg editor-upload-label" for="qris-input">Ganti QRIS</label>
+              <input id="qris-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <details class="card details-card">
         <summary>Lihat status semua menu</summary>
         <div id="all-items" class="all-items"></div>
@@ -179,6 +253,17 @@
         <button id="close-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="remove-item-dialog" class="modal" aria-labelledby="remove-item-title">
+    <div class="modal-card">
+      <h2 id="remove-item-title">Hapus menu?</h2>
+      <p id="remove-item-text"></p>
+      <div class="modal-actions">
+        <button id="remove-item-confirm" class="btn btn-danger btn-lg" type="button">Hapus menu</button>
+        <button id="remove-item-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="pin-dialog" class="modal" aria-labelledby="pin-dialog-title">

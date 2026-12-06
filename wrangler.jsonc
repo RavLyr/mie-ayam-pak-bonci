@@ -16,6 +16,12 @@
       "database_id": "<DATABASE_ID>"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "noodle-store-media"
+    }
+  ],
   "vars": {
     "STALL_NAME": "Mie Ayam Bakso Ceker Pak Bonci",
     "WA_NUMBER": "[WA_NUMBER]",

@@ -27,7 +27,7 @@ npx wrangler login
 npx wrangler d1 create noodle-store
 ```
 
-Copy the returned `database_id` into `wrangler.jsonc`. A minimal working configuration:
+Copy the returned `database_id` into `wrangler.jsonc`. Then create the media bucket (§2.8). A minimal working configuration:
 
 ```jsonc
 {
@@ -46,6 +46,12 @@ Copy the returned `database_id` into `wrangler.jsonc`. A minimal working configu
       "binding": "DB",
       "database_name": "noodle-store",
       "database_id": "<DATABASE_ID>"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "noodle-store-media"
     }
   ],
   "vars": {
@@ -99,7 +105,7 @@ npm run menu:sync          # local D1
 npm run menu:sync:remote   # remote D1
 ```
 
-The script validates `menu.json` against `scripts/menu.schema.json`, then upserts components, items, and links. It preserves `is_available` values.
+The script validates `menu.json` against `scripts/menu.schema.json`, then upserts components, items, and links. It preserves `is_available` values and operator-edited content (ADR-0010); see §4.
 
 For a fresh local environment, `npm run setup` runs the local migration and menu sync in one step.
 
@@ -120,25 +126,37 @@ The PIN is hashed and stored in D1 `settings`. The session secret is generated a
 
 Do this immediately after the first deploy. Until the PIN is set, anyone who finds `/kelola` can claim it. Do not share the URL before setup is complete. If someone else claims it, recover through D1 (§5.2) and change the PIN.
 
-### 2.8 Add the QRIS image
+### 2.8 Create the R2 media bucket
 
-Replace `public/assets/qris.png` with the real QRIS image (at least 600×600, high contrast), then redeploy. Never commit a real QRIS image to a public repository; if the repo is public, keep the image in a private deploy step or serve it from a private location.
+Menu, hero, and QRIS photos uploaded from `/kelola` are stored in R2 and served from `/media/*` (ADR-0010). Create the bucket once at first deploy:
 
-### 2.9 Add the hero photo
+```bash
+npx wrangler r2 bucket create noodle-store-media
+```
 
-Replace `public/assets/hero.jpg` with the owner's photo (1600×1200 or 1200×1500, warm natural light, under 300 KB), then redeploy. No menu sync is needed for a same-path replacement. If the photo is absent, the illustrated bowl fallback is used.
+It is bound as `MEDIA` in `wrangler.jsonc`. On the free tier R2 costs nothing at this scale (10 GB-month storage, class A/B operations). Local `wrangler dev` emulates R2 automatically.
 
-The current `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo before production launch.
+### 2.9 Add the QRIS image
 
-### 2.10 Menu item photos
+Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast, max 2 MB). It is stored in R2 as `qris.*` and served from `/media/qris.png` without any redeploy, and never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
 
-Each item may have a preview photo. The path is `imageUrl` in `menu.json` (for example `/assets/menu/mie-ayam-bakso.jpg`), synced into D1 and returned by `/api/v1/menu`. The files themselves are static assets in `public/assets/menu/`, named after the item id, portrait crops of about 480×623 and under 80 KB each. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
+### 2.10 Add the hero photo
 
-To replace a photo:
+Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP, max 2 MB, 4:3 crop works best). It is stored in R2 as `hero.*` and served from `/media/hero.jpg`; no redeploy or menu sync is needed. If no R2 object exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
 
-1. Drop the new photo over `public/assets/menu/<item-id>.jpg` (same path, no sync needed), or save it under a new name and update `imageUrl` in `menu.json`.
-2. If `imageUrl` changed, run `npm run menu:sync` and `npm run menu:sync:remote`.
-3. Redeploy so Workers Static Assets uploads the changed files.
+The current static `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo (1600×1200 or 1200×1500, warm natural light, under 300 KB) before production launch.
+
+### 2.11 Menu item photos
+
+Each item may have a preview photo. The path is `imageUrl` in the public API: `/media/menu/<item-id>-<version>.ext` for photos uploaded in `/kelola` (R2), or a static fallback path under `/assets/menu/` seeded from `menu.json`. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
+
+To replace a photo from the phone (preferred):
+
+1. Open `/kelola` → **Menu dan harga** → the item → **Ganti foto**.
+2. Pick a JPEG/PNG/WebP file (max 2 MB, max 2000 px per side; the server validates by magic bytes, not by filename). A near-square crop works best; the card frames it with `object-fit: cover`.
+3. The new photo is live immediately (versioned URL, no redeploy). The previous R2 object is deleted best-effort.
+
+As a file-based fallback, drop the new photo over `public/assets/menu/<item-id>.jpg` and redeploy, or save it under a new name, update `imageUrl` in `menu.json`, and re-sync.
 
 Current files are temporary internet placeholders downloaded 2026-12-06. Replace all of them with the warung's own photos before production launch:
 
@@ -198,18 +216,16 @@ Use the info banner for the announcement and close with reason + reopen estimate
 
 ## 4. Menu and price updates
 
-`menu.json` is the source of truth for names, descriptions, prices, categories, add-on flags, preview image paths (`imageUrl`), and component links. Changing an `imageUrl` needs a sync (local and remote); replacing the image file at the same path only needs a redeploy.
+Two paths (ADR-0010):
 
-1. Edit `menu.json`.
-2. Run `npm run menu:sync` locally and check the diff in the app.
-3. Run `npm run menu:sync:remote`.
-4. Redeploy only if the frontend changed; menu data comes from D1.
+- **Content and photos (daily use):** edit in `/kelola` → **Menu dan harga**. Name, description, price, category, visibility, component links, and photo uploads apply immediately — no git, no redeploy. Hiding an item removes it from the public menu; deleting it hard-deletes the row, its links, and its R2 object, so a later sync cannot resurrect it.
+- **Structure (code-owned):** components, the add-on flag, and sort order stay in `menu.json`. Edit `menu.json`, run `npm run menu:sync` locally and check the diff in the app, then `npm run menu:sync:remote`. Sync refreshes structure only; it preserves operator-edited content (`name`, `description`, `price`, `category`, `image_url`) and current `is_available` values. On a first insert it seeds content from `menu.json`.
 
 Rules:
 
-- Do not edit prices in D1 by hand.
-- Removing an item from `menu.json` marks it inactive; it is not deleted.
-- Syncing preserves current `is_available` values.
+- Do not edit prices in D1 by hand (SQL); use the editor so validation runs.
+- Removing an item from `menu.json` marks it inactive; it is not deleted. Deleting in the editor is permanent.
+- Syncing preserves current `is_available` values and editor-owned content.
 - New items need a unique `id`, a category, and component links if they depend on stock.
 - `is_addon` is for items attached to a bowl (bakso). Standalone items must not set it.
 
@@ -231,7 +247,7 @@ Rules:
 }
 ```
 
-If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg`; see §2.10.
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.11).
 
 ## 5. Admin PIN
 
@@ -290,7 +306,7 @@ Export a logical backup:
 npx wrangler d1 export noodle-store --remote --output backup-$(date +%F).sql
 ```
 
-Backups contain menu data, store status, and settings. They do not contain customer data because none is stored. Treat backups as sensitive: they include the PIN hash and the session secret. Store them privately and delete old copies.
+Backups contain menu data, store status, and settings. They do not contain customer data because none is stored. Treat backups as sensitive: they include the PIN hash and the session secret. Store them privately and delete old copies. R2 media is not part of a D1 export; back it up separately if needed (`wrangler r2 object` / bucket download).
 
 ## 7. Troubleshooting
 
@@ -301,12 +317,13 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Status does not update | Check `/api/v1/menu` response; check D1 `store_status`; check `updated_at`. |
 | “Buka WhatsApp” disabled | `WA_NUMBER` missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
 | Courier address missing | `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
-| QRIS page shows placeholder | `public/assets/qris.png` missing; add and redeploy. |
+| QRIS page shows placeholder | No R2 `qris.*` object and no `public/assets/qris.png`; upload in `/kelola` (§2.9). |
 | Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |
 | All menu items show Habis | A shared component (mie/ayam) is off; check **Stok bahan**. |
-| Menu card shows the bowl illustration instead of a photo | The file at the item's `imageUrl` path is missing or failed to load; check `public/assets/menu/` and redeploy, or fix `imageUrl` in `menu.json` and re-sync. |
+| Menu card shows the bowl illustration instead of a photo | No R2 object at the `/media/...` path and no static fallback file; re-upload in `/kelola`, or restore `public/assets/menu/<item-id>.jpg` and redeploy. |
+| Photo upload rejected | Format is not JPEG/PNG/WebP (checked by magic bytes), file over 2 MB, or a side over 2000 px; re-export smaller. |
 
 ## 8. Security checklist
 
@@ -319,6 +336,7 @@ Backups contain menu data, store status, and settings. They do not contain custo
 - [ ] State-changing admin requests require a same-origin `Origin` header.
 - [ ] Security headers set: CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `frame-ancestors 'none'`, HSTS on HTTPS.
 - [ ] All SQL uses prepared statements.
+- [ ] Image uploads validated server-side by magic bytes (JPEG/PNG/WebP), ≤ 2 MB, ≤ 2000 px; only `/media/` paths are served publicly.
 - [ ] No customer PII in logs or D1.
 - [ ] D1 backup/export taken before schema changes.
 - [ ] `npm run check` passes.
@@ -354,7 +372,8 @@ Do not connect the bot directly to D1. Do not give the bot the admin PIN.
 ## 10. Rollback
 
 - **Bad deploy:** `npx wrangler rollback` to the previous version.
-- **Bad menu sync:** restore `menu.json` from git, re-run `menu:sync:remote`. Availability values are preserved.
+- **Bad menu sync:** restore `menu.json` from git, re-run `menu:sync:remote`. Availability values and editor-owned content are preserved (structure only is refreshed).
+- **Bad menu edit:** fix it in `/kelola` (edit again, un-hide, or re-upload the photo). Deleting an item in the editor is permanent and cannot be undone by sync.
 - **Bad data write:** use D1 Time Travel to restore, or correct the row manually with a prepared statement.
 - **Lost PIN:** see §5.2.
 
@@ -364,6 +383,7 @@ Phase 1 fits the Cloudflare free tier:
 
 - Workers: 100,000 requests/day.
 - D1: 500 MB storage, 5 million rows read/day, 100,000 rows written/day, 7-day Time Travel.
+- R2: 10 GB-month storage, 1 million class A operations/month, 10 million class B/month.
 - Static assets: free and unlimited.
 
 Monitor usage in the Cloudflare dashboard. If the warung grows beyond the free tier, the next step is a paid Workers plan, not an architecture change.

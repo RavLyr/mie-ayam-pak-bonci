@@ -1984,6 +1984,177 @@ h4 {
   margin-bottom: 10px;
 }
 
+/* --- Menu editor (admin) ------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.editor-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-row {
+  display: flex;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-row:last-child {
+  border-bottom: 0;
+}
+
+.editor-row.is-hidden-item {
+  opacity: 0.6;
+}
+
+.editor-photo {
+  flex: none;
+  width: 120px;
+}
+
+.editor-thumb {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: var(--paper-2);
+}
+
+.editor-upload-label {
+  cursor: pointer;
+}
+
+.editor-photo .field-help {
+  margin-top: 6px;
+}
+
+.editor-fields {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-field {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.editor-field .input {
+  width: 100%;
+}
+
+.editor-links {
+  margin-top: 14px;
+}
+
+.editor-link-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.editor-link-chip input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--ink);
+}
+
+.editor-link-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.editor-actions {
+  margin-top: 14px;
+}
+
+.editor-danger {
+  color: var(--chili-dark);
+}
+
+.editor-add {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 2px solid var(--line);
+}
+
+.editor-add h3 {
+  margin: 22px 0 10px;
+  font-size: 17px;
+}
+
+.editor-add h3:first-child {
+  margin-top: 0;
+}
+
+.editor-add form {
+  margin-bottom: 8px;
+}
+
+.field-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-grow .input {
+  width: 100%;
+}
+
+.editor-slot-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.editor-slot-preview {
+  width: 140px;
+  height: 105px;
+  flex: none;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: var(--paper-2);
+}
+
+@media (max-width: 480px) {
+  .editor-row {
+    flex-direction: column;
+  }
+
+  .editor-photo {
+    width: 100%;
+  }
+
+  .editor-thumb {
+    width: 100%;
+    height: 180px;
+  }
+}
+
 .all-items {
   display: flex;
   flex-direction: column;

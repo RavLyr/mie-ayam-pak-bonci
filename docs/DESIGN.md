@@ -43,7 +43,8 @@ The customer page is a menu, not a landing page. The food and the status come fi
 | `--chili-dark` | `#A61B14` | Danger button background |
 | `--orange` | `#FF6B1A` | Hero accents, highlights |
 | `--yellow` | `#FFC93C` | Hero background, badges, primary button text |
-| `--green` | `#237A4B` | Open status, available switch |
+| `--green` | `#237A4B` | Open status pill, available switch |
+| `--green-strong` | `#155C3A` | Open status text on the yellow hero |
 | `--green-soft` | `#E3F4E8` | Open status background |
 | `--red-soft` | `#FDE7E4` | Closed/sold-out background |
 | `--white` | `#FFFFFF` | Card surfaces |

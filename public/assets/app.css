@@ -37,6 +37,7 @@
   --orange: #ff6b1a;
   --yellow: #ffc93c;
   --green: #237a4b;
+  --green-strong: #155c3a;
   --green-soft: #e3f4e8;
   --red-soft: #fde7e4;
   --white: #ffffff;
@@ -514,7 +515,7 @@ h4 {
 }
 
 .hero-status.is-open {
-  color: var(--green);
+  color: var(--green-strong);
 }
 
 .hero-status.is-closed {
@@ -769,6 +770,7 @@ h4 {
   font-size: 13px;
   line-height: 1.45;
   color: var(--muted);
+  text-wrap: pretty;
 }
 
 .menu-card-foot {
@@ -791,7 +793,7 @@ h4 {
   padding: 3px 8px;
   border: 2px solid var(--ink);
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;

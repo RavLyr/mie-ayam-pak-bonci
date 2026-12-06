@@ -13,13 +13,7 @@
     {
       "binding": "DB",
       "database_name": "noodle-store",
-      "database_id": "<DATABASE_ID>"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "noodle-store-media"
+      "database_id": "ffa1f966-499f-4bde-ab93-5d83c0847e2d"
     }
   ],
   "vars": {

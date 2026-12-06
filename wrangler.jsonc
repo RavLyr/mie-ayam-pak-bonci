@@ -18,6 +18,10 @@
       "database_id": "ffa1f966-499f-4bde-ab93-5d83c0847e2d"
     }
   ],
+  "routes": [
+    { "pattern": "mieayampbonci.ravlyr.my.id", "custom_domain": true },
+    { "pattern": "mieayampakbonci.ravlyr.my.id", "custom_domain": true }
+  ],
   // R2 is not enabled on the Cloudflare account yet. After enabling R2 and
   // creating the bucket (docs/OPERATIONS.md §2.8), uncomment this block and
   // deploy. Until then, menu photos are served from public/assets/menu/.

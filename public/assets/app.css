@@ -609,6 +609,7 @@ h4 {
 .menu-section {
   padding-top: 44px;
   padding-bottom: 8px;
+  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
 .section-head {

@@ -81,21 +81,27 @@ npx wrangler d1 migrations apply noodle-store --remote
 
 ### 2.4 Configure public values
 
-Public configuration lives in Worker environment variables (not secrets):
+Public configuration has two layers. The **address and WhatsApp number** are normal content and are edited in `/kelola` → **Kontak warung**; they are stored in D1 `settings` (`stall_address`, `wa_number`) and override deployment config (ADR-0011). The remaining values live in Worker environment variables (not secrets):
 
 | Variable | Example | Notes |
 |---|---|---|
 | `STALL_NAME` | `Mie Ayam Bakso Ceker Pak Bonci` | Display name. |
-| `WA_NUMBER` | `[WA_NUMBER]` | Digits only, country code, no `+`. |
-| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Pickup address for couriers. |
+| `WA_NUMBER` | `[WA_NUMBER]` | Fallback number, digits only, country code, no `+`. |
+| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Fallback pickup address for couriers. |
 | `MAPS_URL` | `[MAPS_URL]` | Google Maps pin link. |
 
 Set them in `wrangler.jsonc` under `vars` (shown above). They are public by design and are served by `/api/v1/menu`; they are not secrets.
 
+Precedence for the address and number:
+
+1. A `settings` row saved from `/kelola` wins, including an empty string (the operator cleared the field).
+2. No `settings` row → the `wrangler.jsonc` value is used.
+3. The field is replaced on the next page load; no deploy, no menu sync.
+
 If a value is missing, the app degrades gracefully:
 
-- No `WA_NUMBER`: “Buka WhatsApp” is disabled, copy still works, `/kelola` shows a setup warning.
-- No `STALL_ADDRESS` / `MAPS_URL`: courier card shows “Alamat warung belum diatur”, copy/maps disabled.
+- No WhatsApp number: “Buka WhatsApp” is disabled, copy still works, `/kelola` shows a setup warning.
+- No address / `MAPS_URL`: the footer line is hidden and the courier card shows “Alamat belum diatur”; copy/maps disabled.
 - No QRIS image: `/bayar` shows a placeholder and a WhatsApp link.
 
 ### 2.5 Sync the menu
@@ -225,6 +231,7 @@ Use the info banner for the announcement and close with reason + reopen estimate
 - Practice open and close with the confirmation dialogs.
 - Practice toggling ceker and sayur; show the customer page impact.
 - Set and clear the info banner.
+- Show **Kontak warung**: change the address and WhatsApp number, save, and reload the customer page to prove it applied without a deploy.
 - Explain the 15-minute lockout and what to do if the PIN is lost.
 - Keep the son's number handy for recovery.
 
@@ -234,6 +241,8 @@ Two paths (ADR-0010):
 
 - **Content and photos (daily use):** edit in `/kelola` → **Menu dan harga**. Name, description, price, category, visibility, component links, and photo uploads apply immediately — no git, no redeploy. Hiding an item removes it from the public menu; deleting it hard-deletes the row, its links, and its R2 object, so a later sync cannot resurrect it.
 - **Structure (code-owned):** components, the add-on flag, and sort order stay in `menu.json`. Edit `menu.json`, run `npm run menu:sync` locally and check the diff in the app, then `npm run menu:sync:remote`. Sync refreshes structure only; it preserves operator-edited content (`name`, `description`, `price`, `category`, `image_url`) and current `is_available` values. On a first insert it seeds content from `menu.json`.
+
+Address and WhatsApp number are content too, and live in `/kelola` → **Kontak warung** (§2.4). The footer, the order message, the ticket, and `/bayar` all read the same values; saving is immediate and needs no deploy or sync. Clearing a field clears it everywhere: the footer line disappears and the WhatsApp buttons go back to “copy the message” mode. If you only ever change one thing in this app, it will probably be this one.
 
 Rules:
 
@@ -329,8 +338,9 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Customer page shows “Memuat…” forever | Worker logs; `/api/v1/health`; D1 binding in `wrangler.jsonc`. |
 | Menu is empty | Run `npm run menu:sync:remote`; check `menu_items.is_active`. |
 | Status does not update | Check `/api/v1/menu` response; check D1 `store_status`; check `updated_at`. |
-| “Buka WhatsApp” disabled | `WA_NUMBER` missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
-| Courier address missing | `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
+| “Buka WhatsApp” disabled | No saved number in `/kelola` → **Kontak warung**, and `WA_NUMBER` is missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
+| Courier address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
+| Saved contacts do not appear | Check `settings` for `stall_address` / `wa_number`; an empty stored value intentionally clears the field. |
 | QRIS page shows placeholder | No R2 `qris.*` object and no `public/assets/qris.png`; upload in `/kelola` (§2.9). |
 | Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
@@ -341,7 +351,7 @@ Backups contain menu data, store status, and settings. They do not contain custo
 
 ## 8. Security checklist
 
-- [ ] `WA_NUMBER`, `STALL_ADDRESS`, `MAPS_URL` are real values in deployment config, not placeholders.
+- [ ] `WA_NUMBER`, `STALL_ADDRESS`, `MAPS_URL` are real values either in deployment config or saved once in `/kelola` → **Kontak warung**; check `/api/v1/menu` → `config.*Configured`.
 - [ ] No secrets in `wrangler.jsonc`, source, or client code.
 - [ ] PIN is 6 digits and not shared.
 - [ ] Session cookie is `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS.

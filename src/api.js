@@ -1,17 +1,19 @@
 // API router. Everything under /api/v1 lives here.
 
-import { getPublicConfig } from './config.js';
+import { getPublicConfig, isValidWaNumber, normalizeWaNumber } from './config.js';
 import {
   closeStore,
   createComponent,
   createItem,
   getAdminState,
+  getContactSettings,
   getEditorState,
   getItemRow,
   getPublicMenu,
   listAllComponents,
   openStore,
   removeItem,
+  saveContactSettings,
   setComponentAvailable,
   setItemActive,
   setItemAvailable,
@@ -193,6 +195,35 @@ async function handleAdmin(request, env, path) {
       return error('invalid_info', 'Info maksimal 80 karakter.', 400);
     }
     await updateInfo(env.DB, info || null, new Date().toISOString());
+    return json(await getAdminState(env.DB, env));
+  }
+
+  // Contact details are edited here instead of deployment config so the
+  // operator can fix the address or number from a phone (ADR-0011).
+  if (path === '/store/contact' && request.method === 'PATCH') {
+    const body = await readJson(request);
+    const stallAddress =
+      typeof body.stallAddress === 'string'
+        ? body.stallAddress.replace(/\s+/g, ' ').trim()
+        : '';
+    const waInput = typeof body.waNumber === 'string' ? body.waNumber.trim() : '';
+
+    if (stallAddress.length > 160) {
+      return error('invalid_address', 'Alamat maksimal 160 karakter.', 400);
+    }
+    if (waInput && !isValidWaNumber(waInput)) {
+      return error(
+        'invalid_wa',
+        'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.',
+        400
+      );
+    }
+
+    await saveContactSettings(
+      env.DB,
+      { stallAddress, waNumber: normalizeWaNumber(waInput) },
+      new Date().toISOString()
+    );
     return json(await getAdminState(env.DB, env));
   }
 
@@ -417,8 +448,11 @@ export async function handleApi(request, env) {
 
     if (path === '/api/v1/menu') {
       if (request.method !== 'GET') return methodNotAllowed();
-      const menu = await getPublicMenu(env.DB);
-      return json({ ...menu, config: getPublicConfig(env) });
+      const [menu, contact] = await Promise.all([
+        getPublicMenu(env.DB),
+        getContactSettings(env.DB)
+      ]);
+      return json({ ...menu, config: getPublicConfig(env, contact) });
     }
 
     if (path === '/api/v1/admin' || path.startsWith('/api/v1/admin/')) {

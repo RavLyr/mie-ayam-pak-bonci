@@ -1,6 +1,9 @@
 // Public configuration. These values are safe to expose: they are the stall
 // name, the WhatsApp number customers are meant to message, and the pickup
-// address. Placeholders are detected so the UI can degrade gracefully.
+// address. Contact details can also be stored in D1 (settings keys
+// stall_address and wa_number) so the operator can change them from /kelola
+// without a deploy (ADR-0011). Placeholders are detected so the UI can
+// degrade gracefully.
 
 const PLACEHOLDER = /\[[A-Z0-9_]+\]/;
 const DEFAULT_STALL_NAME = 'Mie Ayam Bakso Ceker Pak Bonci';
@@ -18,13 +21,47 @@ function isPlaceholder(value) {
   return !value || PLACEHOLDER.test(value);
 }
 
-export function getPublicConfig(env = {}) {
-  const stallName = clean(env.STALL_NAME) || DEFAULT_STALL_NAME;
-  const waNumber = clean(env.WA_NUMBER) || DEFAULTS.WA_NUMBER;
-  const stallAddress = clean(env.STALL_ADDRESS) || DEFAULTS.STALL_ADDRESS;
-  const mapsUrl = clean(env.MAPS_URL) || DEFAULTS.MAPS_URL;
+// Accepts what an operator types on a phone: 0812..., 62812..., +62 812...,
+// or 812..., and returns digits in wa.me format (62...). Empty stays empty.
+export function normalizeWaNumber(value) {
+  const digits = clean(value).replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('620')) return `62${digits.slice(3)}`;
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
 
-  const waConfigured = /^[1-9]\d{7,14}$/.test(waNumber) && !isPlaceholder(waNumber);
+export function isValidWaNumber(value) {
+  return /^62\d{8,13}$/.test(normalizeWaNumber(value));
+}
+
+// `overrides` comes from D1. A null value means "not stored", so deployment
+// config is used. A stored empty string means the operator cleared it and the
+// UI should show nothing instead of falling back.
+export function getPublicConfig(env = {}, overrides = {}) {
+  const stallName = clean(env.STALL_NAME) || DEFAULT_STALL_NAME;
+
+  const addressOverride =
+    overrides && typeof overrides.stallAddress === 'string' ? overrides.stallAddress : null;
+  const waOverride =
+    overrides && typeof overrides.waNumber === 'string' ? overrides.waNumber : null;
+
+  const stallAddress =
+    addressOverride !== null
+      ? addressOverride.trim()
+      : clean(env.STALL_ADDRESS) || DEFAULTS.STALL_ADDRESS;
+  const waNumber =
+    waOverride !== null
+      ? normalizeWaNumber(waOverride)
+      : normalizeWaNumber(clean(env.WA_NUMBER) || DEFAULTS.WA_NUMBER);
+  const mapsUrl =
+    isPlaceholder(clean(env.MAPS_URL) || DEFAULTS.MAPS_URL)
+      ? ''
+      : clean(env.MAPS_URL) || DEFAULTS.MAPS_URL;
+
+  const waConfigured = !isPlaceholder(waNumber) && /^62\d{8,13}$/.test(waNumber);
   const stallAddressConfigured = !isPlaceholder(stallAddress);
   const mapsConfigured = !isPlaceholder(mapsUrl) && /^https:\/\//i.test(mapsUrl);
 

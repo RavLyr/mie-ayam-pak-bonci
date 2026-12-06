@@ -438,6 +438,15 @@ Note under step 4: “Kamu pesan kurir sendiri setelah total dikonfirmasi.”
 - Primary action: “Tutup warung” (danger) or “Buka warung” (primary).
 - Secondary: “Ubah info tutup” opens the close dialog only when closed.
 
+**Kontak warung card (ADR-0011)**
+
+- Title: “Kontak warung”. Helper: “Alamat dan nomor WhatsApp yang tampil ke pembeli. Simpan di sini, tanpa perlu deploy.”
+- Address textarea, 2 rows, max 160 chars, placeholder “Jl. nama jalan, kelurahan, kecamatan, kota”.
+- WhatsApp input, `type=tel`, helper: “Boleh diawali 0 atau 62. Nomor disimpan dalam format 62.”
+- Inline error line above the button for a bad number or a too-long address.
+- Button: “Simpan kontak”, full width, 56 px.
+- Saving is immediate; toast “Kontak warung disimpan.” The customer footer and order links use the value on the next refresh.
+
 **Info card**
 
 - Label: “Info di atas menu”.
@@ -587,6 +596,8 @@ Note under step 4: “Kamu pesan kurir sendiri setelah total dikonfirmasi.”
 | Admin available | “Tersedia” |
 | Admin unavailable | “Habis” |
 | Admin info | “Info di atas menu” |
+| Admin contact | “Kontak warung” |
+| Admin save contact | “Simpan kontak” |
 | Admin save | “Simpan info” |
 | Admin undo | “Urungkan” |
 | Session expired | “Sesi berakhir. Masuk lagi.” |

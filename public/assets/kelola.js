@@ -85,6 +85,8 @@ function wireEvents() {
   });
 
   $('save-info')?.addEventListener('click', () => saveInfo($('info-input').value));
+  $('save-contact')?.addEventListener('click', saveContact);
+  $('contact-address')?.addEventListener('input', fitAddress);
   $('clear-info')?.addEventListener('click', () => {
     $('info-input').value = '';
     updateInfoMeta();
@@ -288,6 +290,7 @@ function render() {
   renderHeader();
   renderStatus();
   renderSetupWarning();
+  renderContact();
   renderInfo();
   renderComponents();
   renderItems();
@@ -1095,6 +1098,64 @@ async function undoItem(id, available) {
     toast('Stok dikembalikan.');
   } catch (problem) {
     if (!isAuthProblem(problem)) toast('Stok gagal dikembalikan. Coba lagi.');
+  }
+}
+
+function renderContact() {
+  const contact = state.contact || {};
+
+  const address = $('contact-address');
+  if (address && document.activeElement !== address) {
+    address.value =
+      contact.stallAddress ?? (state.config.stallAddressConfigured ? state.config.stallAddress : '');
+  }
+  fitAddress();
+
+  const wa = $('contact-wa');
+  if (wa && document.activeElement !== wa) {
+    wa.value = contact.waNumber ?? (state.config.waConfigured ? state.config.waNumber : '');
+  }
+}
+
+// The address is long and must stay readable on a phone, so the textarea grows
+// with its content instead of clipping it behind an inner scrollbar.
+function fitAddress() {
+  const address = $('contact-address');
+  if (!address) return;
+  address.style.height = 'auto';
+  const border = address.offsetHeight - address.clientHeight;
+  address.style.height = `${Math.min(address.scrollHeight + border, 220)}px`;
+}
+
+async function saveContact() {
+  const button = $('save-contact');
+  const problem = $('contact-error');
+  const address = $('contact-address').value.replace(/\s+/g, ' ').trim();
+  const wa = $('contact-wa').value.trim();
+  problem.textContent = '';
+
+  if (address.length > 160) {
+    problem.textContent = 'Alamat maksimal 160 karakter.';
+    return;
+  }
+
+  setBusy(button, true, 'Menyimpan…');
+  try {
+    const fresh = await mutate(() =>
+      api('/store/contact', {
+        method: 'PATCH',
+        body: JSON.stringify({ stallAddress: address, waNumber: wa })
+      })
+    );
+    state = fresh;
+    render();
+    toast('Kontak warung disimpan.');
+  } catch (err) {
+    if (!isAuthProblem(err)) {
+      problem.textContent = err.message || 'Kontak gagal disimpan. Coba lagi.';
+    }
+  } finally {
+    setBusy(button, false);
   }
 }
 

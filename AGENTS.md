@@ -17,7 +17,7 @@ Phase 1 is deliberately small: no accounts, no payment gateway, no order databas
 | Architecture decisions and trade-offs | `docs/adr/` |
 | Deploy, menu updates, PIN, recovery | `docs/OPERATIONS.md` |
 | Menu definitions (names, prices, components) | `menu.json` (planned; synced to D1) |
-| Runtime state (open/closed, stock, info) | D1 |
+| Runtime state (open/closed, stock, info, contact details) | D1 |
 | Working rules for agents | this file |
 
 If code and docs disagree, stop and resolve the docs first. Do not silently invent behavior.
@@ -27,7 +27,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 **Phase 1 — build this:**
 
 - Customer menu, cart, checkout, WhatsApp message, ticket, `/bayar`.
-- `/kelola`: PIN auth, open/close, info banner, component stock, item stock for items without components.
+- `/kelola`: PIN auth, open/close, info banner, component stock, item stock for items without components, contact details (address + WhatsApp), menu editor with photo uploads.
 - Cloudflare Worker + D1 + static assets.
 
 **Phase 2 — document only, do not build:**
@@ -56,7 +56,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
 - Opening the warung resets all stock to available. Closing does not reset stock. Do not add automatic open/close schedules.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
-- `/kelola` edits item content (name, description, price, category) and item visibility, and uploads photos to R2 (`MEDIA` bucket, served from `/media/*`). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
+- `/kelola` edits item content (name, description, price, category) and item visibility, uploads photos to R2 (`MEDIA` bucket, served from `/media/*`), and edits the pickup address and WhatsApp number stored in D1 `settings` (ADR-0011). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
 
 ### Privacy and security
 
@@ -146,7 +146,7 @@ npm run check          # syntax check
 - An item is sellable when `is_active = 1`, `is_available = 1`, and every required component is available.
 - Optional components never block an item. Sayur is optional for all mie.
 - Every status/stock write sets `updated_at` and `updated_by` (`system`, `admin`, `menu-sync`, later `bot`).
-- `menu.json` is the source of truth for structure (components, links, add-on flags, sort order) and the seed for item content. D1 is the runtime source of truth for item content (edited in `/kelola`), availability, and store status. Photos uploaded in `/kelola` live in R2 (`MEDIA`, `/media/*`); the files under `/assets/menu/` are fallback placeholders only.
+- `menu.json` is the source of truth for structure (components, links, add-on flags, sort order) and the seed for item content. D1 is the runtime source of truth for item content (edited in `/kelola`), availability, store status, and contact details (`stall_address`, `wa_number` in `settings`, which override deployment config once saved). Photos uploaded in `/kelola` live in R2 (`MEDIA`, `/media/*`); the files under `/assets/menu/` are fallback placeholders only.
 - Customer pages contain no link to `/kelola`. The operator opens `/kelola` directly; customer and admin surfaces stay separate.
 - Order codes are client-generated, 4 characters, and never stored server-side.
 

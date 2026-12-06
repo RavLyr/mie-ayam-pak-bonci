@@ -391,24 +391,29 @@ The app does not book the courier, calculate ongkir, or track the driver.
 
 ### 9.2 Dashboard
 
-The dashboard contains four cards:
+The dashboard contains five cards:
 
 1. **Status warung**
    - Big state: “Warung buka” or “Warung tutup”.
    - Last update time and actor.
    - Primary button: “Tutup warung” or “Buka warung”.
    - When closed: reason, note, reopen estimate.
-2. **Info**
+2. **Kontak warung** (ADR-0011)
+   - Address textarea, max 160 chars, prefilled with the stored value or the deployment default.
+   - WhatsApp number input. Accepts `08…`, `62…`, `+62 …`, or `8…`, and is saved as `62…` digits.
+   - Save button. Validation errors appear inline (invalid number, address too long); no redeploy, no menu sync.
+   - Clearing either field saves an empty value, which hides the address in the footer/ticket or disables the `wa.me` links.
+3. **Info**
    - One text input, max 80 chars.
    - Save and clear buttons.
    - Preview: the text itself, or “Belum ada info di atas menu.” when empty.
-3. **Stok bahan**
+4. **Stok bahan**
    - One row per component: Mie, Ayam, Bakso, Ceker, Pangsit, Sayur.
    - Large switch per row.
    - Impact text: which items will be affected.
    - Example: “Ceker habis → Mie Ayam Ceker, Mie Ayam Bakso Ceker, Ceker ikut habis.”
    - Toggle applies immediately; toast confirms with an “Urungkan” action.
-4. **Menu tanpa stok bahan**
+5. **Menu tanpa stok bahan**
    - Kerupuk and all drinks.
    - Large switch per item.
    - These items have no component dependency, so they need their own toggle.
@@ -432,7 +437,7 @@ A collapsible “Lihat status semua menu” section lists every item with Tersed
 
 ### 9.5 Menu editor
 
-The dashboard contains a fifth card, **Menu dan harga** (ADR-0010):
+The dashboard contains a sixth card, **Menu dan harga** (ADR-0010):
 
 - One row per item (including hidden ones): photo thumbnail + “Ganti foto”
   upload, name, description (max 160 chars), price, category (Mie /
@@ -530,9 +535,11 @@ The migration seeds this row with `id = 1`, `is_open = 0`, null closure fields, 
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret` |
+| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret`, `stall_address`, `wa_number` |
 | `value` | TEXT | Stored value |
 | `updated_at` | TEXT | ISO timestamp |
+
+`stall_address` and `wa_number` hold the contact details the operator edits in `/kelola` (ADR-0011). A missing row means “not edited yet”, so deployment config (`STALL_ADDRESS`, `WA_NUMBER` in `wrangler.jsonc`) is used. A stored empty string is an explicit empty value: the public config reports it as unconfigured instead of falling back, so clearing the field actually removes the address or number. `wa_number` is normalized to `62…` digits before storage; `stall_address` is trimmed and collapsed to single spaces, max 160 characters.
 
 **`login_attempts`**
 
@@ -601,11 +608,11 @@ Returns store status, computed item availability, public config, and meta flags.
   },
   "config": {
     "stallName": "Mie Ayam Bakso Ceker Pak Bonci",
-    "waNumber": "[WA_NUMBER]",
+    "waNumber": "",
     "waConfigured": false,
-    "stallAddress": "[STALL_ADDRESS]",
+    "stallAddress": "",
     "stallAddressConfigured": false,
-    "mapsUrl": "[MAPS_URL]",
+    "mapsUrl": "",
     "mapsConfigured": false
   }
 }
@@ -618,8 +625,10 @@ Notes:
 - Inactive components are omitted from `components`; a required inactive component makes the item unavailable.
 - `openForOrders` is `store.isOpen && at least one item available`. The frontend disables add buttons and checkout when it is false, even if individual items are still in stock.
 - The frontend must not reimplement availability logic; it renders the server result.
-- The example shows an unconfigured deployment. Configured deployments return real values and `true`; placeholder tokens such as `[WA_NUMBER]` are detected and reported as `false`.
-- `waConfigured` is true only when `WA_NUMBER` is digits-only with a country code and is not a placeholder. `stallAddressConfigured` and `mapsConfigured` are true only when their values are non-empty and not placeholders; `mapsConfigured` also requires an `https://` URL.
+- Unconfigured values are returned as empty strings, never as the raw placeholder token, so clients only check the `*Configured` flags and never render `[WA_NUMBER]` by accident. A configured deployment returns e.g. `"waNumber": "62812…"` (normalized) and `"waConfigured": true`.
+- `waConfigured` is true only when the value normalizes to `62` + 8–13 digits. `stallAddressConfigured` and `mapsConfigured` are true only when their values are non-empty and not placeholders; `mapsConfigured` also requires an `https://` URL.
+- `waNumber` and `stallAddress` come from the D1 `settings` rows the operator edits in `/kelola` when present, otherwise from deployment config (ADR-0011). `mapsUrl` and `stallName` stay deployment config.
+- Incoming numbers are accepted as `08…`, `62…`, `+62 …`, or `8…` and normalized to `62…` before storage and before `wa.me` links are built.
 
 ### 11.2 Admin
 
@@ -635,6 +644,7 @@ All admin endpoints except `session`, `setup`, `login`, and `logout` require a v
 | POST | `/admin/store/open` | — | Resets stock, opens store, returns state |
 | POST | `/admin/store/close` | `{ reason, note, reopenEstimate }` | Closes store, returns state |
 | PATCH | `/admin/store/info` | `{ info }` | Updates banner, returns state |
+| PATCH | `/admin/store/contact` | `{ stallAddress, waNumber }` | Saves D1 contact details, returns state; 400 on address > 160 chars or an invalid number |
 | PATCH | `/admin/components/:id` | `{ available: boolean }` | Toggles component, returns state |
 | PATCH | `/admin/items/:id` | `{ available: boolean }` | Toggles item, returns state |
 | GET | `/admin/editor` | — | Full editor state: all items (incl. hidden) with content + links, all components |
@@ -676,11 +686,12 @@ Admin state shape:
     }
   ],
   "meta": { "allSoldOut": false, "openForOrders": false },
-  "config": { "...": "same as public config" }
+  "config": { "...": "same as public config" },
+  "contact": { "stallAddress": "Jl. …", "waNumber": "62812…" }
 }
 ```
 
-The admin state returns active components and items in `sort_order`. `isAvailable` is the raw row value; `available` is the computed sellability. `config` matches the public config.
+The admin state returns active components and items in `sort_order`. `isAvailable` is the raw row value; `available` is the computed sellability. `config` matches the public config. `contact` repeats the raw stored values (`null` when the operator has never saved contact details) so `/kelola` can prefill the form without guessing.
 
 ### 11.3 Error format
 
@@ -801,6 +812,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 | Clipboard unavailable | Select the message text and show “Salin manual”; the message stays visible. |
 | WA number not configured | “Buka WhatsApp” disabled; copy works; operator sees a setup warning in `/kelola`. |
 | Stall address/maps not configured | Courier card shows “Alamat warung belum diatur”; copy/maps disabled; operator sees a setup warning. |
+| Operator saved contacts wrong | Fix it in `/kelola` → **Kontak warung**; no deploy, no menu sync; the change is live on the next fetch. |
 | Duplicate orders | 4-char code helps the warung distinguish; no deduplication server-side. |
 | Status stale | Refreshed every 60 seconds while visible; timestamp shown; checkout always re-fetches. |
 | PIN lost | Recovery procedure in `docs/OPERATIONS.md`; requires D1 access. |
@@ -845,6 +857,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 22. The operator can replace an item photo, the hero photo, and the QRIS image from `/kelola`; uploads are validated server-side (type by magic bytes, ≤ 2 MB, ≤ 2000 px) and served from `/media/*`.
 23. Hiding an item removes it from the public menu; deleting it removes the row, its links, and its R2 object so a later sync cannot resurrect it.
 24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
+25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.
 
 ## 16. Phase plan
 
@@ -875,8 +888,8 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 
 ## 17. Open items
 
-- Real `[WA_NUMBER]` for orders.
-- Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.)
+- Real `[WA_NUMBER]` for orders. Can now be set from `/kelola` → **Kontak warung** and stored in D1 instead of deployment config.
+- Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.) The address can also be set from `/kelola`.
 - Static QRIS image (replace the placeholder; can now be uploaded from `/kelola` to R2 instead of committing a file).
 - Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
 - Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.10). Replace all of them with the warung's own photos before production launch.

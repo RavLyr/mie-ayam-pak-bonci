@@ -60,6 +60,39 @@ export async function getStore(db) {
   return mapStore(row);
 }
 
+// Contact details are operator-owned content, stored in settings so they can
+// be changed from /kelola without a deploy (ADR-0011). A stored empty string
+// is an explicit empty value; a missing row falls back to deployment config.
+export async function getContactSettings(db) {
+  const { results } = await db
+    .prepare(
+      `SELECT key, value FROM settings WHERE key IN ('stall_address', 'wa_number')`
+    )
+    .all();
+  const stored = new Map(results.map((row) => [row.key, row.value]));
+  return {
+    stallAddress: stored.has('stall_address') ? stored.get('stall_address') : null,
+    waNumber: stored.has('wa_number') ? stored.get('wa_number') : null
+  };
+}
+
+export async function saveContactSettings(db, { stallAddress, waNumber }, now) {
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('stall_address', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .bind(stallAddress, now),
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('wa_number', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .bind(waNumber, now)
+  ]);
+}
+
 export async function listActiveComponents(db) {
   const { results } = await db.prepare(
     `SELECT id, name, is_available, is_active, sort_order, updated_at, updated_by
@@ -189,10 +222,11 @@ export async function getPublicMenu(db) {
 }
 
 export async function getAdminState(db, env) {
-  const [store, componentRows, rawItems] = await Promise.all([
+  const [store, componentRows, rawItems, contact] = await Promise.all([
     getStore(db),
     listActiveComponents(db),
-    loadItems(db)
+    loadItems(db),
+    getContactSettings(db)
   ]);
 
   const items = rawItems.map(adminItem);
@@ -209,7 +243,8 @@ export async function getAdminState(db, env) {
     components,
     items,
     meta: computeMeta(store, items),
-    config: getPublicConfig(env)
+    config: getPublicConfig(env, contact),
+    contact
   };
 }
 

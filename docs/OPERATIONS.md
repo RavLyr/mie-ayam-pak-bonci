@@ -145,7 +145,9 @@ Menu, hero, and QRIS photos uploaded from `/kelola` are stored in R2 and served 
 npx wrangler r2 bucket create noodle-store-media
 ```
 
-It is bound as `MEDIA` in `wrangler.jsonc`. On the free tier R2 costs nothing at this scale (10 GB-month storage, class A/B operations). Local `wrangler dev` emulates R2 automatically.
+The `MEDIA` binding in `wrangler.jsonc` stays commented out until the bucket exists, because a deploy that binds a missing bucket fails. After creating the bucket, uncomment the `r2_buckets` block and push. Local `wrangler dev` emulates R2 automatically once the binding is present.
+
+R2 requires a payment method on file before it can be enabled, even though the free tier covers this workload (10 GB-month storage, 1 million Class A and 10 million Class B operations per month, free egress). Without R2, the app runs normally and menu photos are served from `public/assets/menu/`.
 
 ### 2.9 Add the QRIS image
 

@@ -111,9 +111,20 @@ For a fresh local environment, `npm run setup` runs the local migration and menu
 
 ### 2.6 Deploy
 
+Manual deploy (any machine with Wrangler logged in):
+
 ```bash
 npm run deploy
 ```
+
+Production also deploys automatically through Workers Builds: the GitHub repository `RavLyr/mie-ayam-pak-bonci` is connected to the `mieayampbonci` Worker, so every push to `main` runs a build and then `npx wrangler deploy`.
+
+- Build command: `pnpm run build`, which runs `npm run check`.
+- Deploy command: `npx wrangler deploy`.
+- The build runs on the free plan allowance: 3,000 build minutes per month, one concurrent build. A typical build takes under two minutes.
+- Workers Builds overrides the Worker name with the one the repository is connected to. To serve a different `*.workers.dev` name, create the new Worker first and connect the repository to it; editing `name` in `wrangler.jsonc` alone does not rename a deployed Worker.
+- Keep `name` in `wrangler.jsonc` equal to the connected Worker so local and CI deploys target the same place.
+- Disable preview URLs for pull requests unless needed; they are off in `wrangler.jsonc` (`preview_urls: false`).
 
 ### 2.7 Create the admin PIN
 

@@ -33,7 +33,6 @@
   --muted: #5a6b7c;
   --line: #d9e5f0;
   --blue: #1565c0;
-  --blue-bright: #2e86d8;
   --blue-dark: #0b4a85;
   --blue-deep: #083a69;
   --blue-soft: #e8f1fa;
@@ -44,16 +43,12 @@
   --green-soft: #e5f4ea;
   --red-soft: #fbeceb;
   --white: #ffffff;
-  --black: #000000;
 
   --shadow-card: 0 1px 2px rgba(11, 27, 43, 0.04);
   --shadow-float: 0 18px 48px rgba(8, 58, 105, 0.18);
-  --shadow-modal: 0 24px 64px rgba(8, 58, 105, 0.22);
 
   --radius-sm: 8px;
   --radius: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
 
   --font-display: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;

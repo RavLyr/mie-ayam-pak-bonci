@@ -121,7 +121,8 @@ Shadows:
 ### 3.5 Motion
 
 - Standard: 160 ms ease-out.
-- Drawer/modal: 220 ms cubic-bezier(0.22, 1, 0.36, 1).
+- Drawer: 220 ms cubic-bezier(0.22, 1, 0.36, 1) slide on desktop; 140 ms fade on mobile. Mobile Safari misrenders a sliding top-layer dialog, so the mobile sheet fades instead of sliding.
+- Modal: 220 ms cubic-bezier(0.22, 1, 0.36, 1).
 - Toast: 180 ms.
 - Hover lift: translateY(-2px) + shadow grows; desktop only.
 - Press: translateY(2px) + shadow shrinks.
@@ -136,7 +137,7 @@ Shadows:
 - Gutters: 20 px mobile, 32 px tablet, 48 px desktop.
 - Mobile-first; breakpoints at 640 px, 900 px, 1200 px.
 - Use CSS Grid for menu sections; flex for rows and controls.
-- Safe-area insets for the fixed cart bar and drawer: `env(safe-area-inset-bottom)`.
+- Safe-area insets for the sticky cart bar and drawer: `env(safe-area-inset-bottom)`.
 
 ### 4.2 Customer page structure
 
@@ -162,7 +163,7 @@ Shadows:
 ### 4.4 Mobile behavior
 
 - Single column for mie cards; 2 columns for sides and drinks where labels fit.
-- Cart bar fixed at the bottom with safe-area padding.
+- Cart bar sticky at the bottom with safe-area padding, so iOS Safari keeps it attached to the visible viewport.
 - Cart drawer is a bottom sheet with a drag handle and a close button.
 - Checkout is a two-step flow inside the sheet: “Pesananmu” then “Lengkapi & kirim”.
 - Sticky header height: 56 px. Do not hide the status pill on scroll.
@@ -259,7 +260,8 @@ Sizes: sm 40 px, md 48 px, lg 56 px. Customer actions use md or lg; all admin ac
 
 ### 5.10 Drawer / bottom sheet
 
-- Mobile: fixed bottom, width 100%, max-height 92vh, rounded top 20 px, 2 px ink border top, drag handle.
+- Mobile: fixed bottom, width 100%, height 92vh (92dvh where supported), rounded top 20 px, 2 px ink border top, drag handle. The sheet keeps its height and the body scrolls, so a mobile browser cannot collapse it.
+- Focus moves to the sheet when it opens; the close button shows a focus ring only for keyboard use.
 - Desktop: fixed right, width 420 px, height 100vh, border-left 2 px ink.
 - Backdrop: `rgba(23, 19, 15, 0.55)`.
 - Focus trap; Escape closes; body scroll locked.

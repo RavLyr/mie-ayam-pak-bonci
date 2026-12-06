@@ -362,6 +362,7 @@ export function openCart(step = 1) {
   if (!drawer.open) {
     lastFocused = document.activeElement;
     drawer.showModal();
+    drawer.focus();
     document.body.classList.add('drawer-open');
   }
   if (step === 2) document.getElementById('name')?.focus();

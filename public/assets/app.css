@@ -25,28 +25,31 @@
 /* --- Tokens --------------------------------------------------------------- */
 
 :root {
-  --paper: #f4f8fc;
-  --paper-2: #e7f0f9;
+  --paper: #f3f8fd;
+  --paper-2: #e6f1fb;
   --card: #ffffff;
-  --ink: #0e1b2a;
-  --ink-soft: #26384b;
-  --muted: #5b6b7c;
-  --line: #d3e1ee;
-  --blue: #1e5b94;
-  --blue-dark: #17486f;
-  --blue-soft: #e7f0f9;
-  --chili: #c63a2b;
-  --chili-dark: #9e2a1e;
+  --ink: #0a1a2a;
+  --ink-soft: #22364a;
+  --muted: #55677a;
+  --line: #cfe1f2;
+  --blue: #1f6fcb;
+  --blue-bright: #3e8fe0;
+  --blue-dark: #0b4a85;
+  --blue-deep: #083a69;
+  --blue-soft: #dcedfb;
+  --chili: #d92b2b;
+  --chili-dark: #a81e1e;
   --green: #237a4b;
   --green-strong: #155c3a;
   --green-soft: #e3f4e8;
-  --red-soft: #fce9e6;
+  --red-soft: #fce7e5;
   --white: #ffffff;
   --black: #000000;
 
-  --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-hero: 8px 8px 0 var(--ink);
-  --shadow-modal: 0 24px 64px rgba(14, 27, 42, 0.24);
+  --gradient-blue: linear-gradient(180deg, var(--blue-bright) 0%, var(--blue) 55%, #1a63b8 100%);
+  --shadow-hard: 4px 4px 0 var(--blue-deep);
+  --shadow-hero: 8px 8px 0 var(--blue-deep);
+  --shadow-modal: 0 24px 64px rgba(8, 58, 105, 0.28);
 
   --radius-sm: 8px;
   --radius: 12px;
@@ -205,16 +208,17 @@ h4 {
 }
 
 .btn-primary {
-  background: var(--blue);
+  background: var(--gradient-blue);
+  border-color: var(--blue-deep);
   color: var(--white);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--blue-deep), inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 .btn-secondary {
   background: var(--card);
   border-color: var(--blue);
-  color: var(--blue);
-  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--blue-dark);
+  box-shadow: 3px 3px 0 var(--blue-deep);
 }
 
 .btn-ghost {
@@ -349,9 +353,9 @@ h4 {
   place-items: center;
   width: 24px;
   height: 24px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--gradient-blue);
   color: var(--white);
   font-size: 13px;
   font-weight: 800;
@@ -390,13 +394,14 @@ h4 {
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 8px;
-  background: var(--blue);
+  background: var(--gradient-blue);
   color: var(--white);
   font-family: var(--font-display);
   font-size: 13px;
   letter-spacing: -0.04em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
   flex: none;
 }
 
@@ -543,16 +548,16 @@ h4 {
   right: 12px;
   bottom: 12px;
   padding: 5px 10px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 8px;
-  background: var(--blue);
+  background: var(--gradient-blue);
   color: var(--white);
   font-family: var(--font-display);
   font-size: 11px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   transform: rotate(-5deg);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--blue-deep), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 /* --- Closure panel -------------------------------------------------------- */
@@ -732,7 +737,7 @@ h4 {
   gap: 10px;
   min-width: 0;
   padding: 16px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: var(--shadow-hard);
@@ -760,7 +765,7 @@ h4 {
   position: relative;
   flex: none;
   width: 100px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 10px;
   background: var(--paper-2);
   overflow: hidden;
@@ -824,9 +829,10 @@ h4 {
 .menu-card-price {
   flex: none;
   padding: 3px 9px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 999px;
-  background: var(--paper-2);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -960,12 +966,13 @@ h4 {
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 50%;
-  background: var(--blue);
+  background: var(--gradient-blue);
   color: var(--white);
   font-weight: 800;
   font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 .steps strong {
@@ -984,8 +991,9 @@ h4 {
 
 .site-footer {
   padding: 32px 0 calc(100px + env(safe-area-inset-bottom));
-  background: var(--blue-dark);
+  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
   color: var(--paper);
+  border-top: 2px solid var(--blue-deep);
 }
 
 .footer-inner {
@@ -1032,11 +1040,12 @@ h4 {
   width: calc(100% - 24px);
   margin: 0 12px;
   padding: 8px 8px 8px 16px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: var(--radius-lg);
-  background: var(--blue-dark);
+  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
   color: var(--white);
-  box-shadow: 0 12px 30px rgba(14, 27, 42, 0.3);
+  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   text-align: left;
 }
 
@@ -1062,10 +1071,10 @@ h4 {
 .cart-bar-cta {
   flex: none;
   padding: 10px 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: 10px;
   background: var(--white);
-  color: var(--blue-dark);
+  color: var(--blue-deep);
   font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
@@ -1626,11 +1635,12 @@ h4 {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--blue-deep);
   border-radius: var(--radius-lg);
-  background: var(--blue-dark);
+  background: linear-gradient(180deg, var(--blue-dark) 0%, var(--blue-deep) 100%);
   color: var(--white);
-  box-shadow: 0 12px 30px rgba(14, 27, 42, 0.28);
+  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   pointer-events: auto;
   animation: toast-in 180ms ease-out;
 }

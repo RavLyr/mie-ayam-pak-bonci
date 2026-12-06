@@ -115,7 +115,7 @@ function renderCourier(order, config) {
     address.textContent = config.stallAddress;
     copy.hidden = false;
   } else {
-    address.textContent = 'Alamat belum diatur. Minta alamat warung lewat WhatsApp.';
+    address.textContent = 'Alamat belum diatur.';
     copy.hidden = true;
   }
 

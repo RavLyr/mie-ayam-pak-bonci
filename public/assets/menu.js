@@ -335,9 +335,13 @@ function renderCard(item, menu) {
 function renderFooter(menu) {
   const node = document.getElementById('footer-address');
   if (!node) return;
-  node.textContent = menu.config.stallAddressConfigured
-    ? menu.config.stallAddress
-    : 'Minta alamat warung lewat WhatsApp.';
+  if (menu.config.stallAddressConfigured) {
+    node.textContent = menu.config.stallAddress;
+    node.hidden = false;
+  } else {
+    node.textContent = '';
+    node.hidden = true;
+  }
 }
 
 function wireWhatsApp(menu) {

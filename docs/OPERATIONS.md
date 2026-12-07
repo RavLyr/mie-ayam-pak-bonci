@@ -354,6 +354,8 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | All menu items show Habis | A shared component (mie/ayam) is off; check **Stok bahan**. |
 | Menu card shows the bowl illustration instead of a photo | No R2 object at the `/media/...` path and no static fallback file; re-upload in `/kelola`, or restore `public/assets/menu/<item-id>.jpg` and redeploy. |
 | Photo upload rejected | Format is not JPEG/PNG/WebP (checked by magic bytes), file over 2 MB, or a side over 2000 px; re-export smaller. |
+| Old logo still shows in the tab | Browser favicon cache; open the site in a private window or clear site data. Check that `/favicon` redirects to the current `/media/logo-...` path. |
+| Uploaded hero or QRIS does not appear | Check `config.heroUrl` / `config.qrisUrl` in `/api/v1/menu`; the page falls back to the static placeholder when the pointer is missing. Re-upload if the R2 object was deleted. |
 
 ## 8. Security checklist
 

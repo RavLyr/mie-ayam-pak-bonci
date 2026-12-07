@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kelola warung · Pak Bonci</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#f4f8fc">
+  <meta name="theme-color" content="#f6f9fc">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
@@ -62,7 +62,7 @@
 
       <div id="setup-warning" class="warning-banner" hidden>
         <strong>Pengaturan warung belum lengkap.</strong>
-        <p>Hubungi pengelola untuk melengkapi. Jangan tampilkan halaman ini ke pembeli.</p>
+        <p>Lengkapi dulu sebelum warung dibuka. Halaman ini khusus pengelola.</p>
         <details>
           <summary>Lihat yang perlu dilengkapi</summary>
           <ul id="setup-warning-detail"></ul>
@@ -86,7 +86,7 @@
 
       <section class="card" aria-labelledby="contact-title">
         <h2 id="contact-title">Kontak warung</h2>
-        <p class="muted">Alamat dan nomor WhatsApp yang tampil ke pembeli. Simpan di sini, tanpa perlu deploy.</p>
+        <p class="muted">Alamat dan nomor WhatsApp yang tampil ke pembeli.</p>
         <label class="field-label" for="contact-address">Alamat warung</label>
         <textarea id="contact-address" class="input textarea" rows="2" maxlength="160" placeholder="Jl. nama jalan, kelurahan, kecamatan, kota"></textarea>
         <label class="field-label" for="contact-wa">Nomor WhatsApp</label>
@@ -113,13 +113,13 @@
 
       <section class="card" aria-labelledby="components-title">
         <h2 id="components-title">Stok bahan</h2>
-        <p class="muted">Tandai bahan yang habis. Menu yang memakai bahan itu otomatis ikut habis.</p>
+        <p class="muted">Tandai bahan yang habis. Menu yang memakai bahan itu ikut habis.</p>
         <div id="component-rows" class="switch-list"></div>
       </section>
 
       <section class="card" aria-labelledby="items-title">
         <h2 id="items-title">Menu tanpa stok bahan</h2>
-        <p class="muted">Kerupuk dan minuman tidak ikut stok bahan. Tandai satu per satu kalau habis.</p>
+        <p class="muted">Kerupuk dan minuman punya stok sendiri. Tandai satu per satu kalau habis.</p>
         <div id="item-rows" class="switch-list"></div>
       </section>
 
@@ -142,7 +142,7 @@
             <label class="field-label" for="new-item-price">Harga (Rp)</label>
             <input id="new-item-price" class="input" type="number" inputmode="numeric" min="0" step="500" placeholder="11000">
 
-            <label class="field-label" for="new-item-category">Golongan</label>
+            <label class="field-label" for="new-item-category">Kategori</label>
             <select id="new-item-category" class="input">
               <option value="menu">Mie</option>
               <option value="tambahan">Tambahan</option>
@@ -185,7 +185,7 @@
           </div>
 
           <h3>Gambar QRIS</h3>
-          <p class="muted">Gambar QRIS di halaman cara bayar. Jangan bagikan ke siapa pun selain pembeli.</p>
+          <p class="muted">Tampil di halaman cara bayar. Pastikan gambarnya jelas.</p>
           <div class="editor-slot-row">
             <img id="qris-preview" class="editor-slot-preview" alt="Pratinjau QRIS" hidden>
             <div>
@@ -242,7 +242,7 @@
   <dialog id="close-dialog" class="modal" aria-labelledby="close-title">
     <form id="close-form" class="modal-card" novalidate>
       <h2 id="close-title">Tutup warung</h2>
-      <p>Menu tetap bisa dilihat. Pesanan tidak bisa dikirim sampai warung buka lagi.</p>
+      <p>Pembeli tetap bisa lihat menu, tapi belum bisa pesan sampai warung dibuka lagi.</p>
 
       <p class="field-label" id="close-reason-label">Alasan tutup</p>
       <div class="chip-row" role="radiogroup" aria-labelledby="close-reason-label">
@@ -281,7 +281,7 @@
   <dialog id="pin-dialog" class="modal" aria-labelledby="pin-dialog-title">
     <div class="modal-card">
       <h2 id="pin-dialog-title">Ganti PIN?</h2>
-      <p>Sesi di HP lain akan berakhir. Pastikan PIN baru sudah dicatat.</p>
+      <p>Sesi di HP lain akan berakhir. Pastikan kamu ingat PIN barunya.</p>
       <div class="modal-actions">
         <button id="pin-confirm" class="btn btn-primary btn-lg" type="button">Ganti PIN</button>
         <button id="pin-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>

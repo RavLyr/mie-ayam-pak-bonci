@@ -1,6 +1,6 @@
 /* ==========================================================================
    Mie Ayam Bakso Ceker Pak Bonci — Phase 1 styles
-   Street-food modern: warm paper, bold ink, chili/yellow accents.
+   Street-food modern: light paper, cobalt gerobak blue, chili accents.
    Mobile-first. 360 px is the target floor.
    ========================================================================== */
 
@@ -36,6 +36,8 @@
   --blue-dark: #0b4a85;
   --blue-deep: #083a69;
   --blue-soft: #e8f1fa;
+  --hero-blue: #0a4fb8;
+  --hero-shadow: #041e3c;
   --chili: #c62828;
   --chili-dark: #9e1f1f;
   --green: #1e7a4a;
@@ -45,6 +47,7 @@
   --white: #ffffff;
 
   --shadow-card: 0 1px 2px rgba(11, 27, 43, 0.04);
+  --shadow-hard: 4px 4px 0 var(--ink);
   --shadow-float: 0 18px 48px rgba(8, 58, 105, 0.18);
 
   --radius-sm: 8px;
@@ -125,7 +128,7 @@ h2,
 h3,
 h4 {
   line-height: 1.15;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 [hidden] {
@@ -151,6 +154,11 @@ h4 {
 
 .muted {
   color: var(--muted);
+}
+
+/* Keeps a name such as “Pak Bonci” from splitting across lines. */
+.no-break {
+  white-space: nowrap;
 }
 
 .eyebrow {
@@ -244,7 +252,7 @@ h4 {
 }
 
 .btn-sm {
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   font-size: 13px;
 }
@@ -429,15 +437,10 @@ h4 {
   letter-spacing: -0.01em;
 }
 
-.brand-short,
-.brand-full {
+.brand-short {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.brand-full {
-  display: none;
 }
 
 .header-actions {
@@ -452,9 +455,9 @@ h4 {
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--blue-soft);
+  background: var(--hero-blue);
   border-top: 3px solid var(--chili);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px solid var(--ink);
 }
 
 .hero-grid {
@@ -472,18 +475,28 @@ h4 {
 .hero h1 {
   margin: 12px 0 14px;
   font-family: var(--font-display);
-  font-size: clamp(34px, 8.4vw, 48px);
+  font-size: clamp(31px, 9.5vw, 46px);
   font-weight: 400;
-  line-height: 1.02;
+  line-height: 1.03;
   letter-spacing: -0.025em;
-  max-width: 15ch;
+  max-width: 19ch;
+  color: var(--white);
+}
+
+/* Narrow phones: keep the six-word warung name on three lines instead of
+   leaving "Bonci" alone on a fourth. */
+@media (max-width: 340px) {
+  .hero h1 {
+    font-size: 29px;
+  }
 }
 
 .hero-sub {
   max-width: 44ch;
-  color: var(--ink-soft);
+  color: #d7e5fa;
   font-size: 15px;
   line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .hero-actions {
@@ -500,7 +513,7 @@ h4 {
   margin-top: 18px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
+  color: #d7e5fa;
 }
 
 .hero-status::before {
@@ -513,53 +526,116 @@ h4 {
 }
 
 .hero-status.is-open {
-  color: var(--green-strong);
+  color: #8fe7b4;
 }
 
 .hero-status.is-closed {
-  color: var(--chili-dark);
+  color: #ffc9c4;
 }
 
 .hero .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--blue);
+  color: var(--white);
 }
 
 .hero .eyebrow::before {
   content: '';
   width: 28px;
   height: 2px;
-  background: var(--chili);
+  background: var(--white);
   flex: none;
 }
 
+/* Buttons sit on the blue field, so they invert: white fill, blue label. */
+.hero .btn-primary {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--blue-deep);
+}
+
+.hero .btn-primary:hover {
+  background: #e6efff;
+  border-color: #e6efff;
+}
+
+.hero .btn-secondary {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--white);
+}
+
+.hero .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--white);
+  color: var(--white);
+}
+
+.hero .btn-secondary.is-disabled {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #b9cdea;
+}
+
 .hero-visual {
+  position: relative;
   min-width: 0;
 }
 
 .hero-frame {
   position: relative;
   aspect-ratio: 4 / 3;
-  border: 1px solid var(--blue-deep);
-  border-radius: 12px;
+  border: 5px solid var(--ink);
+  border-radius: 16px;
   background: var(--card);
-  overflow: hidden;
+  box-shadow: 8px 8px 0 var(--hero-shadow);
+}
+
+.hero-sticker {
+  position: absolute;
+  right: 14px;
+  bottom: -14px;
+  z-index: 2;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--chili);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .hero-frame img {
   width: 100%;
   height: 100%;
+  border-radius: 11px;
   object-fit: cover;
 }
 
 .hero-caption {
-  margin-top: 10px;
+  margin-top: 18px;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--muted);
+  color: #c9dcf6;
 }
+
+@media (min-width: 900px) {
+  .hero-frame {
+    border-width: 6px;
+    box-shadow: 12px 12px 0 var(--hero-shadow);
+  }
+
+  .hero-frame img {
+    border-radius: 10px;
+  }
+}
+
 
 /* --- Closure panel -------------------------------------------------------- */
 
@@ -571,9 +647,10 @@ h4 {
   display: flex;
   gap: 14px;
   padding: 18px;
-  border: 1px solid var(--chili);
+  border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--red-soft);
+  box-shadow: var(--shadow-hard);
 }
 
 .closure-icon {
@@ -685,9 +762,10 @@ h4 {
   align-items: flex-start;
   gap: 10px;
   padding: 16px;
-  border: 1px solid var(--chili);
+  border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--red-soft);
+  box-shadow: var(--shadow-hard);
   margin-bottom: 16px;
 }
 
@@ -739,10 +817,10 @@ h4 {
   gap: 10px;
   min-width: 0;
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-hard);
 }
 
 .menu-card-body {
@@ -875,12 +953,6 @@ h4 {
   color: var(--blue);
 }
 
-.badge-soldout {
-  border-color: transparent;
-  background: var(--red-soft);
-  color: var(--chili-dark);
-}
-
 .menu-card.is-soldout {
   background: var(--paper);
 }
@@ -895,7 +967,8 @@ h4 {
 }
 
 .menu-card.is-addon .menu-add {
-  font-size: 12px;
+  padding-inline: 10px;
+  font-size: 13px;
 }
 
 /* --- How to order --------------------------------------------------------- */
@@ -907,9 +980,10 @@ h4 {
 
 .how-to-card {
   padding: 24px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--card);
+  box-shadow: var(--shadow-hard);
 }
 
 .how-to-card h2 {
@@ -1666,6 +1740,12 @@ h4 {
   background: var(--paper);
 }
 
+.admin-body .btn-sm,
+.admin-body .btn-md,
+.admin-body .input {
+  min-height: 56px;
+}
+
 .admin-wrap {
   width: 100%;
   max-width: 760px;
@@ -2051,7 +2131,7 @@ h4 {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 56px;
   padding: 6px 0;
   font-size: 14px;
   font-weight: 700;
@@ -2250,12 +2330,12 @@ h4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: 56px;
   padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2316,36 +2396,10 @@ h4 {
 .ticket {
   position: relative;
   padding: 22px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 16px;
-  background: var(--paper);
-  box-shadow: var(--shadow-float);
-}
-
-.ticket::before,
-.ticket::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 10px;
-  background-image: radial-gradient(
-    circle at 8px 0,
-    var(--paper-2) 5px,
-    transparent 5.5px
-  );
-  background-size: 16px 10px;
-  background-repeat: repeat-x;
-  pointer-events: none;
-}
-
-.ticket::before {
-  top: -1px;
-}
-
-.ticket::after {
-  bottom: -1px;
-  transform: rotate(180deg);
+  background: var(--card);
+  box-shadow: var(--shadow-hard);
 }
 
 .ticket-code {
@@ -2500,9 +2554,10 @@ h4 {
 
 .ticket-empty {
   padding: 32px 20px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 16px;
-  background: var(--paper);
+  background: var(--card);
+  box-shadow: var(--shadow-hard);
   text-align: center;
 }
 
@@ -2558,9 +2613,10 @@ h4 {
 .pay-card {
   margin-top: 16px;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--card);
+  box-shadow: var(--shadow-hard);
 }
 
 .pay-card h2 {
@@ -2700,14 +2756,6 @@ h4 {
     --gutter: 48px;
   }
 
-  .brand-short {
-    display: none;
-  }
-
-  .brand-full {
-    display: inline;
-  }
-
   .hero-grid {
     grid-template-columns: 1.02fr 0.98fr;
     align-items: center;
@@ -2717,11 +2765,24 @@ h4 {
   }
 
   .hero h1 {
-    font-size: clamp(44px, 4.6vw, 54px);
+    font-size: clamp(42px, 4.4vw, 50px);
   }
 
   .hero-sub {
     font-size: 16px;
+  }
+
+  /* The warung name is six words long. From 1000 px the headline is sized off
+     the copy column, not the viewport, so “Mie Ayam Bakso dan” always fits on
+     the first line and the name breaks into two lines instead of three. */
+  @media (min-width: 1000px) {
+    .hero-copy {
+      container-type: inline-size;
+    }
+
+    .hero h1 {
+      font-size: min(44px, 9.15cqi);
+    }
   }
 
   .menu-grid-menu {
@@ -2829,12 +2890,6 @@ h4 {
 
   .ticket {
     padding: 32px;
-  }
-}
-
-@media (min-width: 1200px) {
-  .hero h1 {
-    font-size: 56px;
   }
 }
 

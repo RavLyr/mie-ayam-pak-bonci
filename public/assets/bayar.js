@@ -63,7 +63,7 @@ function wireWhatsApp() {
     link.setAttribute('aria-disabled', 'true');
     hint.hidden = false;
     hint.textContent =
-      'Nomor WhatsApp warung belum diatur. Minta QRIS dan detail transfer langsung ke warung.';
+      'WhatsApp warung belum siap. Coba lagi nanti.';
     return;
   }
 
@@ -76,6 +76,6 @@ function wireWhatsApp() {
   hint.hidden = true;
 
   link.addEventListener('click', () => {
-    toast('Kirim tangkapan layar bukti bayar setelah transfer.');
+    toast('Kirim bukti bayar setelah transfer.');
   });
 }

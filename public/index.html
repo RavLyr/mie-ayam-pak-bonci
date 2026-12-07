@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mie Ayam Bakso Ceker Pak Bonci</title>
   <meta name="description" content="Cek status warung dan stok menu, lalu pesan mie ayam lewat WhatsApp. Ambil sendiri atau pakai kurir.">
-  <meta name="theme-color" content="#f4f8fc">
+  <meta name="theme-color" content="#f6f9fc">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
-  <a class="skip-link" href="#menu">Lewati ke menu</a>
+  <a class="skip-link" href="#menu">Langsung ke menu</a>
 
   <div id="info-banner" class="info-banner" hidden>
     <span class="info-icon" aria-hidden="true">!</span>
@@ -23,7 +23,6 @@
         <span class="brand-mark" aria-hidden="true">PB</span>
         <span class="brand-name">
           <span class="brand-short">Pak Bonci</span>
-          <span class="brand-full">Mie Ayam Bakso Ceker Pak Bonci</span>
         </span>
       </a>
       <div class="header-actions">
@@ -40,8 +39,8 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow">WARUNG MIE AYAM</p>
-          <h1>Mie ayam panas, ceker empuk.</h1>
-          <p class="hero-sub">Dimasak dadakan, kuahnya panas, ceker yang empuk sampai ke tulang. Cek stok, pesan dari HP, ambil di warung atau pakai kurir.</p>
+          <h1>Mie Ayam Bakso dan Ceker <span class="no-break">Pak Bonci</span></h1>
+          <p class="hero-sub">Selamat datang di warung Pak Bonci. Dari sini kamu bisa pesan mie ayam. Cek stok dulu, pilih menu, lalu kirim ke WhatsApp warung.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="#menu">Lihat menu</a>
             <a class="btn btn-secondary btn-lg" href="#" data-wa>Tanya warung</a>
@@ -52,6 +51,7 @@
           <div class="hero-frame">
             <img id="hero-photo" src="/assets/hero.jpg" alt="Gerobak biru Mie Ayam Bakso Ceker Pak Bonci di Singosari, Semarang" width="1200" height="900" hidden>
             <img id="hero-bowl" src="/assets/bowl.svg" alt="Ilustrasi mangkuk mie ayam" width="640" height="480">
+            <span class="hero-sticker">Sejak 1980</span>
           </div>
           <p class="hero-caption">Gerobak di Singosari, Semarang.</p>
         </div>
@@ -74,9 +74,9 @@
       <div class="section-head">
         <div>
           <p class="eyebrow">MENU HARI INI</p>
-          <h2>Pilih mangkukmu.</h2>
+          <h2>Pilih mie dan pelengkapnya.</h2>
         </div>
-        <p class="section-note">Harga belum termasuk ongkir. Pembayaran setelah warung mengonfirmasi total akhir.</p>
+        <p class="section-note">Harga belum termasuk ongkir. Total akhir dan cara bayar dikonfirmasi warung lewat WhatsApp.</p>
       </div>
 
       <div id="menu-status" class="menu-status" hidden></div>
@@ -94,14 +94,14 @@
     <section class="wrap how-to">
       <div class="how-to-card">
         <p class="eyebrow">CARA PESAN</p>
-        <h2>Empat langkah, lalu kirim ke WhatsApp.</h2>
+        <h2>Pesan dari HP, ambil atau tunggu kurir.</h2>
         <ol class="steps">
-          <li><strong>Pilih menu dan jumlahnya.</strong> Atur sayur dan bakso di keranjang.</li>
-          <li><strong>Isi nama, pilih tipe.</strong> Ambil sendiri atau kurir instan.</li>
-          <li><strong>Kirim pesanan lewat WhatsApp.</strong> Warung membalas total akhir dan ketersediaan menu.</li>
-          <li><strong>Bayar tunai/QRIS/transfer.</strong> Lalu ambil di warung atau tunggu kurir.</li>
+          <li><strong>Pilih menu dan jumlahnya.</strong> Bisa tanpa sayur, bisa tambah bakso.</li>
+          <li><strong>Isi nama, pilih tipe pesanan.</strong> Ambil sendiri atau kurir instan.</li>
+          <li><strong>Kirim pesanan lewat WhatsApp.</strong> Warung balas total akhir dan konfirmasi stok.</li>
+          <li><strong>Bayar tunai, QRIS, atau transfer.</strong> Setelah itu ambil di warung atau tunggu kurir.</li>
         </ol>
-        <p class="how-to-note">Kamu pesan kurir sendiri setelah total dikonfirmasi. Makan di tempat? Datang langsung dan pesan di warung.</p>
+        <p class="how-to-note">Kurir kamu pesan sendiri setelah total dikonfirmasi. Mau makan di tempat? Datang langsung, pesan di warung.</p>
       </div>
     </section>
   </main>
@@ -111,7 +111,7 @@
       <div>
         <p class="footer-brand">Mie Ayam Bakso Ceker Pak Bonci</p>
         <p id="footer-address" class="footer-note"></p>
-        <p class="footer-note">Pesanan lewat WhatsApp. Tidak ada pembayaran di halaman ini.</p>
+        <p class="footer-note">Pesanan dikirim lewat WhatsApp. Halaman ini tidak menerima pembayaran.</p>
       </div>
       <div class="footer-links">
         <a href="#" data-wa>WhatsApp</a>
@@ -155,7 +155,7 @@
         <form id="checkout-form" novalidate>
           <label class="field-label" for="name">Nama kamu</label>
           <input id="name" name="name" class="input" type="text" maxlength="20" autocomplete="nickname" required aria-describedby="name-help name-error">
-          <p id="name-help" class="field-help">Boleh nama panggilan, 2–20 huruf. Tanpa angka.</p>
+          <p id="name-help" class="field-help">Boleh nama panggilan, 2–20 karakter. Tanpa angka.</p>
           <p id="name-error" class="field-error" role="alert"></p>
 
           <fieldset class="type-field">
@@ -189,7 +189,7 @@
             <span>Perkiraan total</span>
             <strong id="checkout-summary">0 item · Rp0</strong>
           </div>
-          <p class="payment-note">Bayar setelah warung mengonfirmasi total. Untuk kurir, bayar dulu sebelum kurir dipesan.</p>
+          <p class="payment-note">Bayar setelah warung balas total akhir. Kalau pakai kurir, bayar dulu baru pesan kurirnya.</p>
           <button id="checkout-submit" class="btn btn-primary btn-lg btn-block" type="submit">Kirim lewat WhatsApp</button>
           <p class="small-print">Pesanan belum masuk sampai kamu menekan Kirim di WhatsApp.</p>
         </form>

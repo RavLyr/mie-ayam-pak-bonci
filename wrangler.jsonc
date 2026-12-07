@@ -19,8 +19,7 @@
     }
   ],
   "routes": [
-    { "pattern": "mieayampbonci.ravlyr.my.id", "custom_domain": true },
-    { "pattern": "mieayampakbonci.ravlyr.my.id", "custom_domain": true }
+    { "pattern": "mieayampbonci.ravlyr.my.id", "custom_domain": true }
   ],
   // R2 is not enabled on the Cloudflare account yet. After enabling R2 and
   // creating the bucket (docs/OPERATIONS.md §2.8), uncomment this block and

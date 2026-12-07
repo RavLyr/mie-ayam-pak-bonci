@@ -191,14 +191,14 @@ export function initCart() {
       toast('Pesan disalin. Tempel di WhatsApp.');
     } else {
       selectText(preview);
-      toast('Teks sudah dipilih. Salin manual dari pratinjau pesan.');
+      toast('Teks sudah dipilih. Salin manual.');
     }
   });
 
   document.getElementById('open-wa')?.addEventListener('click', (event) => {
     if (!menu || !menu.config.waConfigured) {
       event.preventDefault();
-      toast('Nomor WhatsApp warung belum diatur. Salin pesan dan kirim manual.');
+      toast('WhatsApp warung belum siap. Salin pesan dan kirim manual.');
     }
   });
 
@@ -250,7 +250,7 @@ function onLineClick(event) {
 
   if (action === 'addon-plus') {
     const addon = baksoItem();
-    if (!addon || !addon.available) return toast('Bakso sedang habis.');
+    if (!addon || !addon.available) return toast('Bakso habis.');
     const portions = line.addons.bakso || 0;
     if (portions >= MAX_LINE) return toast(`Maksimal ${MAX_LINE} bakso per porsi.`);
     if (baksoPortions() + line.qty > MAX_ITEM) {
@@ -305,9 +305,9 @@ export function addItem(itemId) {
   const item = findItem(itemId);
   if (!item) return toast('Menu tidak ditemukan. Muat ulang halaman.');
   if (!menu.meta.openForOrders) return toast('Warung sedang tutup.');
-  if (!item.available) return toast('Menu ini sedang habis.');
+  if (!item.available) return toast('Menu ini habis.');
   if (item.isAddon) {
-    return toast('Bakso ditambahkan per porsi mie. Atur di keranjang.');
+    return toast('Bakso ditambahkan ke porsi mie. Atur di keranjang.');
   }
 
   if (isPerBowl(item)) {
@@ -523,7 +523,7 @@ function showStep(step) {
   const title = document.getElementById('drawer-title');
   if (title) {
     title.textContent =
-      step === 1 ? 'Pesananmu' : step === 2 ? 'Lengkapi & kirim' : 'Siap dikirim';
+      step === 1 ? 'Pesananmu' : step === 2 ? 'Lengkapi pesanan' : 'Siap dikirim';
   }
   if (step === 2) {
     window.setTimeout(() => document.getElementById('name')?.focus(), 30);
@@ -570,7 +570,7 @@ function showBlock(title, detail, options = {}) {
       link.rel = 'noopener';
       alert.appendChild(link);
     } else {
-      alert.appendChild(el('p', 'alert-hint', 'Nomor WhatsApp warung belum diatur.'));
+      alert.appendChild(el('p', 'alert-hint', 'WhatsApp warung belum siap.'));
     }
   }
 
@@ -594,7 +594,7 @@ function readForm() {
 
   if (!/^[\p{L}][\p{L}' .-]{1,19}$/u.test(name)) {
     nameInput.setAttribute('aria-invalid', 'true');
-    if (nameError) nameError.textContent = 'Nama 2–20 huruf, tanpa angka.';
+    if (nameError) nameError.textContent = 'Nama 2–20 karakter, tanpa angka.';
     nameInput.focus();
     return null;
   }
@@ -682,23 +682,23 @@ async function sendOrder(event) {
     if (sayurChanged) {
       saveCart();
       render();
-      toast('Sayur habis. Porsi yang memakai sayur dibuat tanpa sayur.');
+      toast('Sayur habis, jadi porsinya tanpa sayur.');
     }
 
     if (addonChanged) {
       saveCart();
       render();
-      toast('Tambahan bakso hanya untuk mie. Tambahan di menu lain sudah dihapus.');
+      toast('Bakso hanya bisa ditambah ke mie. Tambahan di menu lain sudah dihapus.');
     }
 
     if (unavailable.length || addonIssues.length) {
       const names = [...unavailable, ...addonIssues.map((name) => `${name} (bakso habis)`)];
       showBlock(
         'Ada menu yang baru habis',
-        'Bereskan dulu supaya pesanan tidak dikirim dengan menu yang tidak tersedia.',
+        'Menu yang habis akan dihapus dari keranjang. Cek lagi sebelum kirim.',
         {
           names,
-          actionLabel: 'Bereskan pesanan',
+          actionLabel: 'Hapus yang habis',
           onAction: () => {
             cart = cart.filter((line) => {
               const item = findItem(line.itemId);
@@ -713,7 +713,7 @@ async function sendOrder(event) {
             saveCart();
             render();
             clearAlert();
-            toast('Menu yang habis sudah dibuang dari keranjang.');
+            toast('Menu yang habis sudah dihapus dari keranjang.');
           }
         }
       );
@@ -832,8 +832,8 @@ function buildMessage(ticket) {
   lines.push('');
   lines.push(
     ticket.type === 'courier'
-      ? 'Saya akan bayar lewat transfer/QRIS sebelum memesan kurir. Tolong konfirmasi total akhir dan ketersediaan menunya. Terima kasih.'
-      : 'Saya bayar di warung atau transfer setelah total akhir dikonfirmasi. Tolong cek dulu ketersediaan menunya. Terima kasih.'
+      ? 'Saya akan bayar lewat transfer atau QRIS sebelum memesan kurir. Tolong cek stok dan total akhirnya. Terima kasih.'
+      : 'Saya bayar di warung atau transfer setelah total akhir dikonfirmasi. Tolong cek stok dan total akhirnya. Terima kasih.'
   );
 
   return lines.join('\n');
@@ -861,7 +861,7 @@ function fillConfirmation(ticket) {
       open.setAttribute('aria-disabled', 'true');
       if (hint) {
         hint.textContent =
-          'Nomor WhatsApp warung belum diatur. Salin pesan dan kirim manual.';
+          'WhatsApp warung belum siap. Salin pesan dan kirim manual.';
       }
     }
   }

@@ -136,7 +136,7 @@ function showAuth(mode, message = '') {
   $('auth-submit').textContent = mode === 'setup' ? 'Simpan PIN' : 'Masuk';
   $('auth-note').textContent =
     mode === 'setup'
-      ? 'Jangan bagikan PIN ini. Kalau lupa, hubungi pengelola.'
+      ? 'Jangan bagikan PIN ini.'
       : 'Sesi bertahan 7 hari di HP ini.';
 
   $('auth-form').reset();
@@ -657,7 +657,7 @@ function buildEditorRow(item) {
     if (item.category === key) opt.selected = true;
     catSelect.appendChild(opt);
   }
-  fields.appendChild(field('Golongan', catSelect));
+  fields.appendChild(field('Kategori', catSelect));
 
   // Component links (required/optional). Single source of truth for the
   // save payload; the server re-validates everything again.
@@ -989,7 +989,7 @@ async function onNewComponentSubmit(event) {
   const id = $('new-component-id').value.trim().toLowerCase();
   const name = $('new-component-name').value.trim();
   if (!/^[a-z0-9-]{2,40}$/.test(id) || name.length < 1 || name.length > 40) {
-    errorNode.textContent = 'Bahan baru belum benar.';
+    errorNode.textContent = 'Nama pendek pakai huruf kecil dan tanda hubung. Nama bahan 1–40 karakter.';
     return;
   }
 

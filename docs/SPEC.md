@@ -318,7 +318,7 @@ On “Kirim lewat WhatsApp”:
    - Show the current status and a “Tanya warung” link.
 5. If items or add-ons just sold out:
    - List the affected lines.
-   - Offer “Bereskan pesanan” to remove unavailable lines and zero unavailable add-ons.
+   - Offer “Hapus yang habis” to remove unavailable lines and zero unavailable add-ons.
    - Do not silently send an order with unavailable items.
 6. If sayur just sold out:
    - Force the affected bowls to “tanpa sayur”.
@@ -786,7 +786,7 @@ Halo, pesanan #A7K2 sudah kami terima. Total akhir Rp21.000. Bayar lewat QRIS/tr
 ```
 
 ```text
-Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie Ayam Bakso atau Mie Ayam Biasa? Totalnya saya sesuaikan.
+Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bakso atau Mie Ayam Biasa? Totalnya saya sesuaikan.
 ```
 
 ## 13. Validation and edge cases
@@ -795,7 +795,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker sedang habis. Mau ganti ke Mie A
 |---|---|
 | Store closed | Menu visible; add buttons disabled; checkout blocked; show closure reason/estimate; WA inquiry link. |
 | All items sold out | Banner; checkout blocked; store stays open; operator can close manually. |
-| Item sells out during checkout | Re-fetch catches it; list affected lines; require “Bereskan pesanan” before sending. |
+| Item sells out during checkout | Re-fetch catches it; list affected lines; require “Hapus yang habis” before sending. |
 | Sayur sells out during checkout | Force “tanpa sayur”; show notice; do not block. |
 | Add-on bakso sells out | Zero the add-on; list it; require confirmation before sending. |
 | Price changed while cart open | Re-fetch; recompute; show new total; if the change is unexpected, the customer can cancel. |

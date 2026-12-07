@@ -153,7 +153,7 @@ function wireActions(order, config) {
     hint.hidden = false;
     hint.textContent = config.waConfigured
       ? 'Pesan tidak tersedia. Kembali ke menu untuk memesan lagi.'
-      : 'Nomor WhatsApp warung belum diatur. Salin pesan dan kirim manual.';
+      : 'WhatsApp warung belum siap. Salin pesan dan kirim manual.';
   }
 
   if (message) {
@@ -172,7 +172,7 @@ function wireActions(order, config) {
     } else {
       messageBox.open = true;
       selectText(messageText);
-      toast('Teks sudah dipilih. Salin manual dari teks pesan.');
+      toast('Teks sudah dipilih. Salin manual.');
     }
   });
 

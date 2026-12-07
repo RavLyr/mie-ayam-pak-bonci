@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Ilustrasi mangkuk mie ayam">
-  <ellipse cx="320" cy="414" rx="196" ry="18" fill="#17130F" opacity=".08"/>
+  <ellipse cx="320" cy="414" rx="196" ry="18" fill="#0B1B2B" opacity=".08"/>
 
-  <g fill="none" stroke="#17130F" stroke-width="7" stroke-linecap="round" opacity=".4">
+  <g fill="none" stroke="#0B1B2B" stroke-width="7" stroke-linecap="round" opacity=".4">
     <path d="M240 150c-18-28 18-42 0-70"/>
     <path d="M320 140c-18-28 18-42 0-70"/>
     <path d="M400 150c-18-28 18-42 0-70"/>
   </g>
 
-  <path d="M145 230h350c0 104-72 172-175 172S145 334 145 230z" fill="#FFFFFF" stroke="#17130F" stroke-width="8" stroke-linejoin="round"/>
-  <ellipse cx="320" cy="230" rx="175" ry="48" fill="#FFC93C" stroke="#17130F" stroke-width="8"/>
+  <path d="M145 230h350c0 104-72 172-175 172S145 334 145 230z" fill="#FFFFFF" stroke="#0B1B2B" stroke-width="8" stroke-linejoin="round"/>
+  <ellipse cx="320" cy="230" rx="175" ry="48" fill="#FFC93C" stroke="#0B1B2B" stroke-width="8"/>
   <ellipse cx="320" cy="230" rx="156" ry="36" fill="#FF6B1A" opacity=".35"/>
 
-  <g stroke="#17130F" stroke-width="12" stroke-linecap="round">
+  <g stroke="#0B1B2B" stroke-width="12" stroke-linecap="round">
     <path d="M470 118 360 232"/>
     <path d="M500 136 382 238"/>
   </g>
@@ -26,25 +26,25 @@
     <path d="M362 246c20-16 42-14 58 4"/>
   </g>
 
-  <g fill="#A61B14" stroke="#17130F" stroke-width="5">
+  <g fill="#A61B14" stroke="#0B1B2B" stroke-width="5">
     <path d="M250 206c14-14 36-12 44 4s-4 30-24 30-34-18-20-34z"/>
     <path d="M342 198c16-12 40-6 42 12s-12 28-30 24-28-22-12-36z"/>
     <path d="M404 232c12-12 32-8 36 8s-8 26-24 22-24-18-12-30z"/>
   </g>
 
-  <g fill="#6F4A2C" stroke="#17130F" stroke-width="5">
+  <g fill="#6F4A2C" stroke="#0B1B2B" stroke-width="5">
     <circle cx="300" cy="220" r="17"/>
     <circle cx="380" cy="210" r="15"/>
     <circle cx="330" cy="248" r="13"/>
   </g>
 
-  <g fill="none" stroke="#17130F" stroke-width="9" stroke-linecap="round">
+  <g fill="none" stroke="#0B1B2B" stroke-width="9" stroke-linecap="round">
     <path d="M282 260c-12 10-12 24 2 30"/>
     <path d="M282 260c8 12 8 22-2 30"/>
     <path d="M282 260c16 6 20 16 12 30"/>
   </g>
 
-  <g fill="#D92D20" stroke="#17130F" stroke-width="5">
+  <g fill="#D92D20" stroke="#0B1B2B" stroke-width="5">
     <path d="M430 204c18 8 34 2 44-12 2 18-8 34-28 38-14 2-24-10-16-26z"/>
   </g>
 

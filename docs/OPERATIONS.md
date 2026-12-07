@@ -127,7 +127,7 @@ Production also deploys automatically through Workers Builds: the GitHub reposit
 
 - Build command: `pnpm run build`, which runs `npm run check`.
 - Deploy command: `npx wrangler deploy`.
-- Production hostnames: `mieayampbonci.ravlyr.my.id` and `mieayampakbonci.ravlyr.my.id` (both routed to the same Worker through custom domains in `wrangler.jsonc`). The `mieayampbonci.ravly.workers.dev` URL also stays available. workers.dev always uses `<worker>.<account-subdomain>.workers.dev`; a bare name is not possible there.
+- Production hostname: `mieayampbonci.ravlyr.my.id`, routed through a custom domain in `wrangler.jsonc`. The `mieayampbonci.ravly.workers.dev` URL also stays available. workers.dev always uses `<worker>.<account-subdomain>.workers.dev`; a bare name is not possible there.
 - The build runs on the free plan allowance: 3,000 build minutes per month, one concurrent build. A typical build takes under two minutes.
 - Workers Builds overrides the Worker name with the one the repository is connected to. To serve a different `*.workers.dev` name, create the new Worker first and connect the repository to it; editing `name` in `wrangler.jsonc` alone does not rename a deployed Worker.
 - Keep `name` in `wrangler.jsonc` equal to the connected Worker so local and CI deploys target the same place.

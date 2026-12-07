@@ -212,7 +212,7 @@ function renderMenuStatus(menu) {
     status.hidden = false;
     status.className = 'menu-status is-neutral';
     status.appendChild(el('strong', '', 'Warung tutup'));
-    status.appendChild(el('span', '', 'Menu tetap bisa dilihat. Pesanan belum bisa dikirim sampai warung buka.'));
+    status.appendChild(el('span', '', 'Menu tetap bisa dilihat. Bisa pesan lagi saat warung buka.'));
     return;
   }
 
@@ -251,7 +251,7 @@ function renderGroups(menu) {
         el(
           'p',
           'menu-group-note menu-group-closed',
-          'Warung tutup. Pesanan belum bisa dikirim.'
+          'Bisa pesan lagi saat warung buka.'
         )
       );
     }
@@ -294,29 +294,23 @@ function renderCard(item, menu) {
     body.appendChild(el('p', 'menu-card-desc', item.description));
   }
 
-  const badge = el('span', 'badge');
-  if (!item.available) {
-    badge.classList.add('badge-soldout');
-    badge.textContent = 'Habis';
-  } else if (item.isAddon) {
-    badge.classList.add('badge-addon');
-    badge.textContent = 'Tambahan';
-  } else if (item.components.some((component) => component.id === 'sayur')) {
-    badge.classList.add('badge-option');
-    badge.textContent = 'Bisa tanpa sayur';
+  // Sold out is carried once, by the disabled button. A second "Habis"
+  // label on the same card reads like a bug at small widths.
+  if (item.available && item.isAddon) {
+    const badge = el('span', 'badge badge-addon', 'Tambahan');
+    body.appendChild(badge);
   }
-  if (badge.textContent) body.appendChild(badge);
 
   const foot = el('div', 'menu-card-foot');
   foot.appendChild(el('span', 'menu-card-price', Rp(item.price)));
 
   const button = el('button', 'btn btn-primary btn-md menu-add');
   button.type = 'button';
-  if (item.isAddon) {
-    button.textContent = 'Pilih di keranjang';
-    button.disabled = true;
-  } else if (!item.available) {
+  if (!item.available) {
     button.textContent = 'Habis';
+    button.disabled = true;
+  } else if (item.isAddon) {
+    button.textContent = 'Pilih di keranjang';
     button.disabled = true;
   } else if (!menu.store.isOpen) {
     button.textContent = 'Tutup';
@@ -364,7 +358,7 @@ function wireWhatsApp(menu) {
       link.addEventListener('click', (event) => {
         if (!currentMenu?.config.waConfigured) {
           event.preventDefault();
-          toast('Nomor WhatsApp warung belum diatur.');
+          toast('WhatsApp warung belum siap.');
         }
       });
     }

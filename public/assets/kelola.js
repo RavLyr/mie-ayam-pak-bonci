@@ -4,6 +4,7 @@
 import {
   Rp,
   actorLabel,
+  applyBrandLogo,
   clear,
   el,
   fetchJson,
@@ -79,6 +80,9 @@ function wireEvents() {
   );
   $('qris-input')?.addEventListener('change', (event) =>
     uploadSlot('qris', event.target.files[0])
+  );
+  $('logo-input')?.addEventListener('change', (event) =>
+    uploadSlot('logo', event.target.files[0])
   );
   $('pin-dialog')?.addEventListener('close', () => {
     pendingPin = null;
@@ -287,6 +291,7 @@ async function detectQris() {
 
 function render() {
   if (!state) return;
+  applyBrandLogo(state.config.logoUrl);
   renderHeader();
   renderStatus();
   renderSetupWarning();
@@ -295,6 +300,7 @@ function render() {
   renderComponents();
   renderItems();
   renderEditor();
+  renderSlotPreviews();
   renderAllItems();
 }
 
@@ -363,7 +369,7 @@ function renderSetupWarning() {
   if (!state.config.waConfigured) missing.push('Nomor WhatsApp');
   if (!state.config.stallAddressConfigured) missing.push('Alamat warung');
   if (!state.config.mapsConfigured) missing.push('Tautan peta');
-  if (qrisOk === false) missing.push('Gambar QRIS');
+  if (!state.config.qrisUrl && qrisOk === false) missing.push('Gambar QRIS');
 
   if (!missing.length) {
     warning.hidden = true;
@@ -566,7 +572,6 @@ function renderEditor() {
   for (const item of items) {
     holder.appendChild(buildEditorRow(item));
   }
-  renderSlotPreviews();
 }
 
 function field(labelText, input) {
@@ -902,7 +907,14 @@ async function uploadSlot(slot, file) {
       return data;
     });
     editorState = fresh;
-    toast(slot === 'hero' ? 'Foto besar diganti.' : 'QRIS diganti.');
+    applyBrandLogo(fresh.config.logoUrl);
+    toast(
+      slot === 'hero'
+        ? 'Foto besar diganti.'
+        : slot === 'qris'
+          ? 'QRIS diganti.'
+          : 'Logo diganti.'
+    );
     renderSlotPreviews();
   } catch (problem) {
     if (isAuthProblem(problem)) {
@@ -913,23 +925,22 @@ async function uploadSlot(slot, file) {
   }
 }
 
+function setPreview(id, url, fallback) {
+  const preview = $(id);
+  if (!preview) return;
+  preview.hidden = false;
+  preview.onerror = () => {
+    preview.onerror = null;
+    preview.src = fallback;
+  };
+  preview.src = url || fallback;
+}
+
 function renderSlotPreviews() {
-  const heroPreview = $('hero-preview');
-  if (heroPreview) {
-    heroPreview.src = '/media/hero.jpg';
-    heroPreview.hidden = false;
-    heroPreview.addEventListener('error', () => {
-      heroPreview.src = '/assets/hero.jpg';
-    }, { once: true });
-  }
-  const qrisPreview = $('qris-preview');
-  if (qrisPreview) {
-    qrisPreview.src = '/media/qris.png';
-    qrisPreview.hidden = false;
-    qrisPreview.addEventListener('error', () => {
-      qrisPreview.src = '/assets/qris.png';
-    }, { once: true });
-  }
+  const config = editorState?.config || {};
+  setPreview('logo-preview', config.logoUrl, '/assets/favicon.svg');
+  setPreview('hero-preview', config.heroUrl, '/assets/hero.jpg');
+  setPreview('qris-preview', config.qrisUrl, '/assets/qris.png');
 }
 
 async function onNewItemSubmit(event) {

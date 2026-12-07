@@ -93,6 +93,29 @@ export async function saveContactSettings(db, { stallAddress, waNumber }, now) {
   ]);
 }
 
+// Public media pointers. Uploads are versioned (`hero-<version>.jpg`), so
+// the current path has to be stored instead of reconstructed from a fixed
+// key. A missing row means "no upload yet" and the page uses the static
+// placeholder in public/assets/.
+export async function getMediaSettings(db) {
+  const stored = await getSettings(db, ['hero_url', 'qris_url', 'logo_url']);
+  return {
+    heroUrl: stored.hero_url || null,
+    qrisUrl: stored.qris_url || null,
+    logoUrl: stored.logo_url || null
+  };
+}
+
+export async function saveSetting(db, key, value, now) {
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    )
+    .bind(key, value, now)
+    .run();
+}
+
 export async function listActiveComponents(db) {
   const { results } = await db.prepare(
     `SELECT id, name, is_available, is_active, sort_order, updated_at, updated_by
@@ -222,11 +245,12 @@ export async function getPublicMenu(db) {
 }
 
 export async function getAdminState(db, env) {
-  const [store, componentRows, rawItems, contact] = await Promise.all([
+  const [store, componentRows, rawItems, contact, media] = await Promise.all([
     getStore(db),
     listActiveComponents(db),
     loadItems(db),
-    getContactSettings(db)
+    getContactSettings(db),
+    getMediaSettings(db)
   ]);
 
   const items = rawItems.map(adminItem);
@@ -243,7 +267,7 @@ export async function getAdminState(db, env) {
     components,
     items,
     meta: computeMeta(store, items),
-    config: getPublicConfig(env, contact),
+    config: getPublicConfig(env, contact, media),
     contact
   };
 }

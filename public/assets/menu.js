@@ -1,7 +1,15 @@
 // Customer page: status, menu rendering, and wiring to the cart.
 
 import { addItem, initCart, setMenu } from './cart.js';
-import { Rp, clear, el, fetchJson, timeAgo, toast } from './util.js';
+import {
+  Rp,
+  applyBrandLogo,
+  clear,
+  el,
+  fetchJson,
+  timeAgo,
+  toast
+} from './util.js';
 
 const GROUPS = [
   { key: 'menu', title: 'Mie', note: 'Pilih mie, atur sayur, tambah bakso.' },
@@ -46,6 +54,8 @@ async function load({ background = false } = {}) {
     lastGroups = groups;
 
     currentMenu = data;
+    applyBrandLogo(data.config.logoUrl);
+    applyHeroPhoto(data.config.heroUrl);
     setMenu(data, { renderCart: !isCartOpen() });
     render(data, { groups: groupsChanged });
     if (loading) loading.hidden = true;
@@ -382,4 +392,17 @@ function initHeroPhoto() {
     photo.hidden = true;
     bowl.hidden = false;
   });
+}
+
+// The hero source arrives with the menu config: the uploaded R2 photo when
+// there is one, the static placeholder otherwise.
+function applyHeroPhoto(url) {
+  const photo = document.getElementById('hero-photo');
+  const bowl = document.getElementById('hero-bowl');
+  if (!photo || !bowl) return;
+  const next = url || '/assets/hero.jpg';
+  if (photo.getAttribute('src') === next) return;
+  photo.hidden = true;
+  bowl.hidden = false;
+  photo.src = next;
 }

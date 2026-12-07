@@ -66,6 +66,22 @@ export function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
+// Swap the PB monogram for the operator's uploaded logo. Same-origin only,
+// so the CSP needs no change; the monogram stays when no logo is set.
+export function applyBrandLogo(url) {
+  if (typeof url !== 'string' || !url) return;
+  for (const mark of document.querySelectorAll('.brand-mark')) {
+    if (mark.dataset.logo === url) continue;
+    mark.dataset.logo = url;
+    const img = document.createElement('img');
+    img.className = 'brand-mark-img';
+    img.alt = '';
+    img.src = url;
+    mark.replaceChildren(img);
+    mark.classList.add('has-image');
+  }
+}
+
 export function storageGet(key, fallback, session = false) {
   try {
     const store = session ? sessionStorage : localStorage;

@@ -146,27 +146,33 @@ Do this immediately after the first deploy. Until the PIN is set, anyone who fin
 
 ### 2.8 Create the R2 media bucket
 
-Menu, hero, and QRIS photos uploaded from `/kelola` are stored in R2 and served from `/media/*` (ADR-0010). Create the bucket once at first deploy:
+Menu, hero, QRIS, and logo images uploaded from `/kelola` are stored in R2 and served from `/media/*` (ADR-0010). Create the bucket once at first deploy:
 
 ```bash
 npx wrangler r2 bucket create noodle-store-media
 ```
 
-The `MEDIA` binding in `wrangler.jsonc` stays commented out until the bucket exists, because a deploy that binds a missing bucket fails. After creating the bucket, uncomment the `r2_buckets` block and push. Local `wrangler dev` emulates R2 automatically once the binding is present.
+The `MEDIA` binding in `wrangler.jsonc` points at that bucket. Create the bucket first: a deploy that binds a missing bucket fails. Local `wrangler dev` emulates R2 automatically once the binding is present.
 
-R2 requires a payment method on file before it can be enabled, even though the free tier covers this workload (10 GB-month storage, 1 million Class A and 10 million Class B operations per month, free egress). Without R2, the app runs normally and menu photos are served from `public/assets/menu/`.
+R2 must be enabled on the account (a payment method on file) even though the free tier covers this workload (10 GB-month storage, 1 million Class A and 10 million Class B operations per month, free egress). Without R2, the app still runs and all images come from the static placeholders in `public/assets/`.
 
-### 2.9 Add the QRIS image
+### 2.9 Add the logo and favicon
 
-Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast, max 2 MB). It is stored in R2 as `qris.*` and served from `/media/qris.png` without any redeploy, and never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
+In `/kelola`, use **Logo warung → Ganti logo** with a square JPEG/PNG/WebP (512×512 or larger, max 2 MB). It is stored as `logo-<version>.<ext>` in R2 and its path is saved in `settings.logo_url`. The same image replaces the `PB` monogram in the header and is served at `GET /favicon`, so the tab icon changes without a redeploy.
 
-### 2.10 Add the hero photo
+Until a logo is uploaded, the app uses `public/assets/favicon.svg` and the `PB` monogram. Browsers cache favicons aggressively; if the old icon lingers after an upload, close the tab or open the site in a private window.
 
-Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP, max 2 MB, 4:3 crop works best). It is stored in R2 as `hero.*` and served from `/media/hero.jpg`; no redeploy or menu sync is needed. If no R2 object exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
+### 2.10 Add the QRIS image
+
+Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast, max 2 MB). It is stored in R2 as `qris-<version>.<ext>`, its path is saved in `settings.qris_url`, and the payment page uses it without a redeploy. The image never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
+
+### 2.11 Add the hero photo
+
+Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP, max 2 MB, 4:3 crop works best). It is stored in R2 as `hero-<version>.<ext>`, its path is saved in `settings.hero_url`, and the customer page uses it; no redeploy or menu sync is needed. If no upload exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
 
 The current static `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo (1600×1200 or 1200×1500, warm natural light, under 300 KB) before production launch.
 
-### 2.11 Menu item photos
+### 2.12 Menu item photos
 
 Each item may have a preview photo. The path is `imageUrl` in the public API: `/media/menu/<item-id>-<version>.ext` for photos uploaded in `/kelola` (R2), or a static fallback path under `/assets/menu/` seeded from `menu.json`. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
 
@@ -270,7 +276,7 @@ Rules:
 }
 ```
 
-If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.11).
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.12).
 
 ## 5. Admin PIN
 
@@ -341,7 +347,7 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | “Buka WhatsApp” disabled | No saved number in `/kelola` → **Kontak warung**, and `WA_NUMBER` is missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
 | Courier address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
 | Saved contacts do not appear | Check `settings` for `stall_address` / `wa_number`; an empty stored value intentionally clears the field. |
-| QRIS page shows placeholder | No R2 `qris.*` object and no `public/assets/qris.png`; upload in `/kelola` (§2.9). |
+| QRIS page shows placeholder | No `qris_url` setting and no `public/assets/qris.png`; upload in `/kelola` (§2.10). |
 | Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |

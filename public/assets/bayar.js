@@ -17,21 +17,20 @@ async function init() {
     codeNode.hidden = false;
   }
 
-  wireQris();
-
-  if (!config || typeof config.waConfigured !== 'boolean') {
-    try {
-      const menu = await fetchJson('/api/v1/menu');
-      config = menu.config;
-    } catch {
-      config = null;
-    }
+  // Always read the fresh config: the QRIS pointer and WhatsApp number can
+  // change in /kelola after the ticket snapshot was written.
+  try {
+    const menu = await fetchJson('/api/v1/menu');
+    config = menu.config;
+  } catch {
+    // Keep the ticket snapshot when the network is down.
   }
 
+  wireQris(config?.qrisUrl);
   wireWhatsApp();
 }
 
-function wireQris() {
+function wireQris(qrisUrl) {
   const image = document.getElementById('qris-image');
   const missing = document.getElementById('qris-missing');
 
@@ -47,10 +46,8 @@ function wireQris() {
   image.addEventListener('load', showImage);
   image.addEventListener('error', showMissing);
 
-  if (image.complete) {
-    if (image.naturalWidth > 0) showImage();
-    else showMissing();
-  }
+  // The uploaded QRIS when present, the static placeholder otherwise.
+  image.src = qrisUrl || '/assets/qris.png';
 }
 
 function wireWhatsApp() {

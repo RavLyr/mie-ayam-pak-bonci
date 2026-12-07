@@ -40,7 +40,7 @@ export function isValidWaNumber(value) {
 // `overrides` comes from D1. A null value means "not stored", so deployment
 // config is used. A stored empty string means the operator cleared it and the
 // UI should show nothing instead of falling back.
-export function getPublicConfig(env = {}, overrides = {}) {
+export function getPublicConfig(env = {}, overrides = {}, media = {}) {
   const stallName = clean(env.STALL_NAME) || DEFAULT_STALL_NAME;
 
   const addressOverride =
@@ -65,6 +65,13 @@ export function getPublicConfig(env = {}, overrides = {}) {
   const stallAddressConfigured = !isPlaceholder(stallAddress);
   const mapsConfigured = !isPlaceholder(mapsUrl) && /^https:\/\//i.test(mapsUrl);
 
+  // Only same-origin media paths are accepted. A stored value is never
+  // rendered as an arbitrary URL.
+  const mediaUrl = (value) =>
+    typeof value === 'string' && /^\/media\/[a-z0-9][a-z0-9._-]*$/i.test(value)
+      ? value
+      : null;
+
   return {
     stallName,
     waNumber,
@@ -72,6 +79,9 @@ export function getPublicConfig(env = {}, overrides = {}) {
     stallAddress,
     stallAddressConfigured,
     mapsUrl,
-    mapsConfigured
+    mapsConfigured,
+    heroUrl: mediaUrl(media.heroUrl),
+    qrisUrl: mediaUrl(media.qrisUrl),
+    logoUrl: mediaUrl(media.logoUrl)
   };
 }

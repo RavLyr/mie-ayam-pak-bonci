@@ -1,7 +1,7 @@
 # SPEC — Mie Ayam Bakso Ceker Pak Bonci
 
 Status: Phase 1 implemented. Verified locally; deploy pending real values.
-Last updated: 2026-12-06.
+Last updated: 2026-12-07.
 
 ## 1. Summary
 
@@ -535,11 +535,13 @@ The migration seeds this row with `id = 1`, `is_open = 0`, null closure fields, 
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret`, `stall_address`, `wa_number` |
+| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret`, `stall_address`, `wa_number`, `hero_url`, `qris_url`, `logo_url` |
 | `value` | TEXT | Stored value |
 | `updated_at` | TEXT | ISO timestamp |
 
 `stall_address` and `wa_number` hold the contact details the operator edits in `/kelola` (ADR-0011). A missing row means “not edited yet”, so deployment config (`STALL_ADDRESS`, `WA_NUMBER` in `wrangler.jsonc`) is used. A stored empty string is an explicit empty value: the public config reports it as unconfigured instead of falling back, so clearing the field actually removes the address or number. `wa_number` is normalized to `62…` digits before storage; `stall_address` is trimmed and collapsed to single spaces, max 160 characters.
+
+`hero_url`, `qris_url`, and `logo_url` hold the current versioned R2 paths (`/media/hero-<version>.<ext>`, and so on) written by the `/kelola` upload slots (ADR-0010). A missing row means no upload yet, so the pages use the static files in `public/assets/`. The values are validated as same-origin `/media/` paths before they enter the public config.
 
 **`login_attempts`**
 
@@ -613,7 +615,10 @@ Returns store status, computed item availability, public config, and meta flags.
     "stallAddress": "",
     "stallAddressConfigured": false,
     "mapsUrl": "",
-    "mapsConfigured": false
+    "mapsConfigured": false,
+    "heroUrl": null,
+    "qrisUrl": null,
+    "logoUrl": null
   }
 }
 ```
@@ -628,6 +633,7 @@ Notes:
 - Unconfigured values are returned as empty strings, never as the raw placeholder token, so clients only check the `*Configured` flags and never render `[WA_NUMBER]` by accident. A configured deployment returns e.g. `"waNumber": "62812…"` (normalized) and `"waConfigured": true`.
 - `waConfigured` is true only when the value normalizes to `62` + 8–13 digits. `stallAddressConfigured` and `mapsConfigured` are true only when their values are non-empty and not placeholders; `mapsConfigured` also requires an `https://` URL.
 - `waNumber` and `stallAddress` come from the D1 `settings` rows the operator edits in `/kelola` when present, otherwise from deployment config (ADR-0011). `mapsUrl` and `stallName` stay deployment config.
+- `heroUrl`, `qrisUrl`, and `logoUrl` are `null` until the operator uploads an image, or a same-origin `/media/...` path when one exists. The customer page uses `heroUrl` for the hero photo, the payment page uses `qrisUrl`, and `/favicon` redirects to `logoUrl`. Pages fall back to `public/assets/hero.jpg`, `public/assets/qris.png`, and `public/assets/favicon.svg`.
 - Incoming numbers are accepted as `08…`, `62…`, `+62 …`, or `8…` and normalized to `62…` before storage and before `wa.me` links are built.
 
 ### 11.2 Admin
@@ -655,7 +661,7 @@ All admin endpoints except `session`, `setup`, `login`, and `logout` require a v
 | PUT | `/admin/editor/items/:id/links` | `{ links: [{ id, optional }] }` | Replaces component links; only `sayur` may be optional |
 | POST | `/admin/editor/components` | `{ id, name, sortOrder? }` | Creates component |
 | POST | `/admin/editor/items/:id/image` | raw image bytes (≤ 2 MB) | Validates JPEG/PNG/WebP by magic bytes, stores in R2, sets `image_url` |
-| POST | `/admin/editor/hero` \| `/admin/editor/qris` | raw image bytes (≤ 2 MB) | Stores `hero.*` / `qris.*` in R2 |
+| POST | `/admin/editor/hero` \| `/admin/editor/qris` \| `/admin/editor/logo` | raw image bytes (≤ 2 MB) | Validates and stores `hero-<version>.*` / `qris-<version>.*` / `logo-<version>.*` in R2, then saves the path in `settings` |
 | POST | `/admin/pin` | `{ currentPin, newPin }` | Rotates PIN + session secret, returns new cookie; 429 after 5 wrong current PINs in 15 minutes |
 
 All non-GET admin requests must send an `Origin` header matching the deployment origin. Missing or mismatched origins return `403 forbidden_origin`.
@@ -854,7 +860,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 19. No customer phone number, address, bank account, or full name is requested or stored.
 20. `npm run check` passes and the mobile flow is manually verified.
 21. The operator can edit name, description, price, and category in `/kelola` and see the change on the customer page without a redeploy.
-22. The operator can replace an item photo, the hero photo, and the QRIS image from `/kelola`; uploads are validated server-side (type by magic bytes, ≤ 2 MB, ≤ 2000 px) and served from `/media/*`.
+22. The operator can replace an item photo, the hero photo, the QRIS image, and the logo from `/kelola`; uploads are validated server-side (type by magic bytes, ≤ 2 MB, ≤ 2000 px) and served from versioned `/media/*` paths. The logo is used as the header mark and the tab icon.
 23. Hiding an item removes it from the public menu; deleting it removes the row, its links, and its R2 object so a later sync cannot resurrect it.
 24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
 25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.
@@ -892,7 +898,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 - Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.) The address can also be set from `/kelola`.
 - Static QRIS image (replace the placeholder; can now be uploaded from `/kelola` to R2 instead of committing a file).
 - Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
-- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.10). Replace all of them with the warung's own photos before production launch.
+- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.11). Replace all of them with the warung's own photos before production launch.
 - Choose the Phase 2 WhatsApp gateway/provider.
 - Decide whether Hermes stays local or moves to a small VPS.
 - Decide whether “tambah mie” or “telur” will be added later (not now).

@@ -9,11 +9,13 @@ import {
   getContactSettings,
   getEditorState,
   getItemRow,
+  getMediaSettings,
   getPublicMenu,
   listAllComponents,
   openStore,
   removeItem,
   saveContactSettings,
+  saveSetting,
   setComponentAvailable,
   setItemActive,
   setItemAvailable,
@@ -384,7 +386,7 @@ async function handleAdmin(request, env, path) {
     return json(await getEditorState(env.DB, env));
   }
 
-  const slotMatch = path.match(/^\/editor\/(hero|qris)$/);
+  const slotMatch = path.match(/^\/editor\/(hero|qris|logo)$/);
   if (slotMatch && request.method === 'POST') {
     const slot = slotMatch[1];
     const declared = Number(request.headers.get('Content-Length') || 0);
@@ -394,8 +396,23 @@ async function handleAdmin(request, env, path) {
     const bytes = new Uint8Array(await request.arrayBuffer());
     const checked = validateImageBytes(bytes);
     if (checked.error) return error('invalid_image', checked.error, 400);
-    const key = slot === 'hero' ? `hero.${checked.ext}` : `qris.${checked.ext}`;
+
+    const previous = await getMediaSettings(env.DB);
+    const version = Date.now().toString(36);
+    const key = `${slot}-${version}.${checked.ext}`;
     await putMedia(env, key, bytes, checked.contentType);
+    await saveSetting(
+      env.DB,
+      `${slot}_url`,
+      `/media/${key}`,
+      new Date().toISOString()
+    );
+
+    const oldUrl =
+      slot === 'hero' ? previous.heroUrl : slot === 'qris' ? previous.qrisUrl : previous.logoUrl;
+    if (oldUrl && oldUrl.startsWith('/media/') && oldUrl !== `/media/${key}`) {
+      await deleteMedia(env, oldUrl.slice('/media/'.length)).catch(() => {});
+    }
     return json(await getEditorState(env.DB, env));
   }
 
@@ -448,11 +465,12 @@ export async function handleApi(request, env) {
 
     if (path === '/api/v1/menu') {
       if (request.method !== 'GET') return methodNotAllowed();
-      const [menu, contact] = await Promise.all([
+      const [menu, contact, media] = await Promise.all([
         getPublicMenu(env.DB),
-        getContactSettings(env.DB)
+        getContactSettings(env.DB),
+        getMediaSettings(env.DB)
       ]);
-      return json({ ...menu, config: getPublicConfig(env, contact) });
+      return json({ ...menu, config: getPublicConfig(env, contact, media) });
     }
 
     if (path === '/api/v1/admin' || path.startsWith('/api/v1/admin/')) {

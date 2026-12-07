@@ -659,11 +659,11 @@ See `docs/SPEC.md` §12 for the exact templates.
 
 | Asset | Path | Spec |
 |---|---|---|
-| Hero photo | `public/assets/hero.jpg` | 1600×1200 or 1200×1500, warm natural light, the warung or bowl, under 300 KB, WebP/JPEG. Current file is a temporary photo of Pak Bonci's gerobak from its FoodMo listing. |
+| Hero photo | R2 `hero-<version>.ext`, served at `/media/*`; static fallback `public/assets/hero.jpg` | 1600×1200 or 1200×1500, warm natural light, the warung or bowl, under 300 KB, WebP/JPEG. Current static file is a temporary photo of Pak Bonci's gerobak from its FoodMo listing; upload the real one in `/kelola`. |
 | Menu item photos | R2 `menu/<item-id>-<version>.ext`, served at `/media/menu/*`; static fallback `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each (uploads accepted up to 2 MB / 2000 px, validated server-side). Current static files are internet placeholders; replace with the warung's own photos before production. |
 | Hero fallback | `public/assets/bowl.svg` | Bowl illustration, navy outline, warm food colors, no text. |
-| QRIS | `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR. |
-| Favicon | `public/assets/favicon.svg` | PB monogram, `#1565C0` square, `#0B1B2B` border. |
+| QRIS | R2 `qris-<version>.ext`, served at `/media/*`; static fallback `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR. Upload in `/kelola`. |
+| Logo / favicon | R2 `logo-<version>.ext` via `GET /favicon`; static fallback `public/assets/favicon.svg` | Square 1:1, at least 512×512, simple mark that reads at 16 px. Upload in `/kelola`; replaces the PB monogram in the header. Fallback is the PB monogram, `#1565C0` square, `#0B1B2B` border. |
 | Fonts | `public/assets/fonts/` | Self-hosted Archivo Black + Plus Jakarta Sans woff2. |
 
 If the hero photo or a menu photo is missing or fails to load, the fallback illustration must look intentional. Do not show a broken image icon. Temporary internet photos must be replaced before launch.

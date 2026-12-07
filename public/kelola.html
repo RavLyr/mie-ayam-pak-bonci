@@ -6,7 +6,7 @@
   <title>Kelola warung · Pak Bonci</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f6f9fc">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body class="admin-body">
@@ -172,6 +172,17 @@
             <p id="new-component-error" class="field-error" role="alert"></p>
             <button class="btn btn-secondary btn-lg" type="submit">Tambah bahan</button>
           </form>
+
+          <h3>Logo warung</h3>
+          <p class="muted">Dipakai di tab browser dan pojok atas halaman.</p>
+          <div class="editor-slot-row">
+            <img id="logo-preview" class="editor-slot-preview editor-slot-logo" alt="Pratinjau logo" hidden>
+            <div>
+              <label class="btn btn-secondary btn-lg editor-upload-label" for="logo-input">Ganti logo</label>
+              <input id="logo-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB. Kotak 1 banding 1, minimal 512 piksel.</p>
+            </div>
+          </div>
 
           <h3>Foto besar warung</h3>
           <p class="muted">Foto di bagian atas halaman menu.</p>

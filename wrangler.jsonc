@@ -21,15 +21,15 @@
   "routes": [
     { "pattern": "mieayampbonci.ravlyr.my.id", "custom_domain": true }
   ],
-  // R2 is not enabled on the Cloudflare account yet. After enabling R2 and
-  // creating the bucket (docs/OPERATIONS.md §2.8), uncomment this block and
-  // deploy. Until then, menu photos are served from public/assets/menu/.
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA",
-  //     "bucket_name": "noodle-store-media"
-  //   }
-  // ],
+  // Operator uploads: menu photos, the hero photo, the QRIS image, and the
+  // stall logo. The bucket is created once at first deploy
+  // (docs/OPERATIONS.md §2.8); local `wrangler dev` emulates it.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "noodle-store-media"
+    }
+  ],
   "vars": {
     "STALL_NAME": "Mie Ayam Bakso Ceker Pak Bonci",
     "WA_NUMBER": "[WA_NUMBER]",

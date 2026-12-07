@@ -1,7 +1,7 @@
 # DESIGN — Mie Ayam Bakso Ceker Pak Bonci
 
 Status: Phase 1 implemented. Final direction: poster hero on vivid cobalt gerobak blue. Verified at 360 px.
-Last updated: 2026-12-07. Branch `design/biru-b2`.
+Last updated: 2026-12-07. Shipped on `main`.
 
 ## 1. Design intent
 

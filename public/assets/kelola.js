@@ -1,6 +1,7 @@
 // Operator dashboard: PIN auth, open/close, info, component stock, item stock.
 // Every write is serialized so two quick switches cannot overwrite each other.
 
+import { initPhotoEditor, openPhotoEditor } from './image-prep.js';
 import {
   Rp,
   actorLabel,
@@ -28,6 +29,7 @@ init();
 
 function init() {
   wireEvents();
+  initPhotoEditor();
   detectQris();
   start();
 }
@@ -628,7 +630,7 @@ function buildEditorRow(item) {
   });
   photoWrap.appendChild(uploadLabel);
   photoWrap.appendChild(
-    el('p', 'field-help', 'JPG/PNG/WebP, maks 2 MB.')
+    el('p', 'field-help', 'JPG/PNG/WebP. Bisa diputar dan dipotong.')
   );
   row.appendChild(photoWrap);
 
@@ -852,15 +854,13 @@ async function confirmRemoveItem() {
 }
 
 async function uploadItemImage(itemId, file) {
-  if ((file.size || 0) > 2 * 1024 * 1024) {
-    toast('Gambar terlalu besar. Maksimal 2 MB.');
-    return;
-  }
+  const prepared = await preparePhoto(file, 'item');
+  if (!prepared) return;
   try {
     const fresh = await mutate(async () => {
       const response = await fetch(`/api/v1/admin/editor/items/${itemId}/image`, {
         method: 'POST',
-        body: file
+        body: prepared.blob
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
@@ -885,16 +885,13 @@ async function uploadItemImage(itemId, file) {
 }
 
 async function uploadSlot(slot, file) {
-  if (!file) return;
-  if ((file.size || 0) > 2 * 1024 * 1024) {
-    toast('Gambar terlalu besar. Maksimal 2 MB.');
-    return;
-  }
+  const prepared = await preparePhoto(file, slot);
+  if (!prepared) return;
   try {
     const fresh = await mutate(async () => {
       const response = await fetch(`/api/v1/admin/editor/${slot}`, {
         method: 'POST',
-        body: file
+        body: prepared.blob
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
@@ -925,6 +922,18 @@ async function uploadSlot(slot, file) {
   }
 }
 
+// Opens the crop editor. Returns null when the operator cancels or the
+// file cannot be decoded on this device.
+async function preparePhoto(file, kind) {
+  if (!file) return null;
+  try {
+    return await openPhotoEditor(file, kind);
+  } catch (problem) {
+    toast(problem.message || 'Foto tidak bisa dibuka. Coba foto lain.');
+    return null;
+  }
+}
+
 function setPreview(id, url, fallback) {
   const preview = $(id);
   if (!preview) return;
@@ -940,6 +949,14 @@ function renderSlotPreviews() {
   const config = editorState?.config || {};
   setPreview('logo-preview', config.logoUrl, '/assets/favicon.svg');
   setPreview('hero-preview', config.heroUrl, '/assets/hero.jpg');
+  // There is no static QRIS file in the repo (a real code must never be
+  // committed), so an empty slot shows no preview instead of a broken image.
+  const qris = $('qris-preview');
+  if (qris && !config.qrisUrl) {
+    qris.hidden = true;
+    qris.removeAttribute('src');
+    return;
+  }
   setPreview('qris-preview', config.qrisUrl, '/assets/qris.png');
 }
 

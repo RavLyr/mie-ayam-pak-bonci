@@ -454,9 +454,13 @@ The dashboard contains a sixth card, **Menu dan harga** (ADR-0010):
   name, price, category, and description. “Bahan baru” creates a
   component. New items start available and visible.
 - Photo uploads (per item, plus the hero and QRIS slots in the same
-  card) go to R2 under `menu/<item-id>-<version>.ext`. The server
-  validates by magic bytes (JPEG/PNG/WebP), size ≤ 2 MB, dimensions
-  ≤ 2000 px; client filename and Content-Type are ignored. The new
+  card) are prepared on the device first: the operator rotates, zooms,
+  and pans inside a fixed crop frame, and the browser re-encodes to
+  WebP (PNG for QRIS) at the highest quality that fits under the cap.
+  The prepared blob then goes to R2 under
+  `menu/<item-id>-<version>.ext`. The server validates by magic bytes
+  (JPEG/PNG/WebP), size ≤ 2 MB, dimensions ≤ 2000 px; client filename
+  and Content-Type are ignored. The new
   `/media/...` URL is stored on the row and the old R2 object is
   deleted best-effort. `GET /media/*` is served by the Worker from R2,
   falling back to the static placeholder assets when no object exists.
@@ -860,7 +864,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 19. No customer phone number, address, bank account, or full name is requested or stored.
 20. `npm run check` passes and the mobile flow is manually verified.
 21. The operator can edit name, description, price, and category in `/kelola` and see the change on the customer page without a redeploy.
-22. The operator can replace an item photo, the hero photo, the QRIS image, and the logo from `/kelola`; uploads are validated server-side (type by magic bytes, ≤ 2 MB, ≤ 2000 px) and served from versioned `/media/*` paths. The logo is used as the header mark and the tab icon.
+22. The operator can replace an item photo, the hero photo, the QRIS image, and the logo from `/kelola`; each upload opens a crop editor (rotate, zoom, pan) and is compressed on the device to fit the 2 MB / 2000 px server cap, then validated server-side (type by magic bytes) and served from versioned `/media/*` paths. The logo is used as the header mark and the tab icon.
 23. Hiding an item removes it from the public menu; deleting it removes the row, its links, and its R2 object so a later sync cannot resurrect it.
 24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
 25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.

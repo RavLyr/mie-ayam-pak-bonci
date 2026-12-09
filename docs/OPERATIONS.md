@@ -158,17 +158,17 @@ R2 must be enabled on the account (a payment method on file) even though the fre
 
 ### 2.9 Add the logo and favicon
 
-In `/kelola`, use **Logo warung → Ganti logo** with a square JPEG/PNG/WebP (512×512 or larger, max 2 MB). It is stored as `logo-<version>.<ext>` in R2 and its path is saved in `settings.logo_url`. The same image replaces the `PB` monogram in the header and is served at `GET /favicon`, so the tab icon changes without a redeploy.
+In `/kelola`, use **Logo warung → Ganti logo** and pick any JPEG/PNG/WebP. The photo editor crops it to 1:1, and the browser re-encodes it under the 2 MB server cap; a 4:3 photo is cropped, not rejected. It is stored as `logo-<version>.<ext>` in R2 and its path is saved in `settings.logo_url`. The same image replaces the `PB` monogram in the header and is served at `GET /favicon`, so the tab icon changes without a redeploy.
 
 Until a logo is uploaded, the app uses `public/assets/favicon.svg` and the `PB` monogram. Browsers cache favicons aggressively; if the old icon lingers after an upload, close the tab or open the site in a private window.
 
 ### 2.10 Add the QRIS image
 
-Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast, max 2 MB). It is stored in R2 as `qris-<version>.<ext>`, its path is saved in `settings.qris_url`, and the payment page uses it without a redeploy. The image never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
+Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast). The editor keeps the whole image, caps the longest side at 1000 px, and re-encodes to PNG so the code stays crisp; do not zoom or pan into the white border around the QR. It is stored in R2 as `qris-<version>.<ext>`, its path is saved in `settings.qris_url`, and the payment page uses it without a redeploy. The image never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
 
 ### 2.11 Add the hero photo
 
-Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP, max 2 MB, 4:3 crop works best). It is stored in R2 as `hero-<version>.<ext>`, its path is saved in `settings.hero_url`, and the customer page uses it; no redeploy or menu sync is needed. If no upload exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
+Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP; the editor crops to 4:3 at 1600×1200 and compresses on the device). It is stored in R2 as `hero-<version>.<ext>`, its path is saved in `settings.hero_url`, and the customer page uses it; no redeploy or menu sync is needed. If no upload exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
 
 The current static `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo (1600×1200 or 1200×1500, warm natural light, under 300 KB) before production launch.
 
@@ -179,8 +179,11 @@ Each item may have a preview photo. The path is `imageUrl` in the public API: `/
 To replace a photo from the phone (preferred):
 
 1. Open `/kelola` → **Menu dan harga** → the item → **Ganti foto**.
-2. Pick a JPEG/PNG/WebP file (max 2 MB, max 2000 px per side; the server validates by magic bytes, not by filename). A near-square crop works best; the card frames it with `object-fit: cover`.
-3. The new photo is live immediately (versioned URL, no redeploy). The previous R2 object is deleted best-effort.
+2. Pick any JPEG/PNG/WebP photo. The editor opens on a 720×935 portrait frame: rotate, drag, and zoom until the plate sits inside it. The output line shows the final pixels and file size before you commit.
+3. Tap **Pakai foto**. The browser re-encodes to WebP under the 2 MB cap and uploads the blob; the server still checks magic bytes, size, and dimensions.
+4. The new photo is live immediately (versioned URL, no redeploy). The previous R2 object is deleted best-effort.
+
+The same editor serves the logo, hero, and QRIS slots. It opens files up to 40 MB and refuses anything the browser cannot decode, so the operator never has to re-export by hand.
 
 As a file-based fallback, drop the new photo over `public/assets/menu/<item-id>.jpg` and redeploy, or save it under a new name, update `imageUrl` in `menu.json`, and re-sync.
 
@@ -353,7 +356,7 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |
 | All menu items show Habis | A shared component (mie/ayam) is off; check **Stok bahan**. |
 | Menu card shows the bowl illustration instead of a photo | No R2 object at the `/media/...` path and no static fallback file; re-upload in `/kelola`, or restore `public/assets/menu/<item-id>.jpg` and redeploy. |
-| Photo upload rejected | Format is not JPEG/PNG/WebP (checked by magic bytes), file over 2 MB, or a side over 2000 px; re-export smaller. |
+| Photo upload rejected | The client normally compresses under 2 MB and 2000 px before sending. If the server still refuses, the browser could not re-encode (old WebView) or the file was forced past the editor; re-export as JPEG/WebP and try again. |
 | Old logo still shows in the tab | Browser favicon cache; open the site in a private window or clear site data. Check that `/favicon` redirects to the current `/media/logo-...` path. |
 | Uploaded hero or QRIS does not appear | Check `config.heroUrl` / `config.qrisUrl` in `/api/v1/menu`; the page falls back to the static placeholder when the pointer is missing. Re-upload if the R2 object was deleted. |
 

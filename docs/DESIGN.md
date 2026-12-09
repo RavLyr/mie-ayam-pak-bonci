@@ -1,16 +1,16 @@
 # DESIGN — Mie Ayam Bakso Ceker Pak Bonci
 
-Status: Phase 1 implemented. Final direction: poster hero on vivid cobalt gerobak blue. Verified at 360 px.
-Last updated: 2026-12-07. Shipped on `main`.
+Status: Phase 1 implemented. Final direction: kunyit-yellow warung field, warm paper, ink poster. Verified at 360 px.
+Last updated: 2026-12-09.
 
 ## 1. Design intent
 
-**Gerobak blue, poster page.** Light paper, white cards with ink outlines, one vivid cobalt family, chili red only for warnings and sold out, navy ink. The page should feel like a warung sign painted on board: flat colour, heavy outlines, one hard shadow, and no decoration that does not do a job.
+**Kunyit yellow, poster page.** Warm cream paper, off-white cards with ink outlines, one saturated kunyit-yellow field, chili red only for accents, links, and warnings, warm black ink. The page should feel like a warung sign painted on board: flat colour, heavy outlines, one hard shadow, and no decoration that does not do a job. Yellow is the field, not the whole page; most of the screen stays cream.
 
 Three adjectives: **bersih, berani, jujur** — clean, bold, honest.
 
-- Clean: light surfaces, white cards with a single ink outline, one blue family. No texture, no glass, no gradients.
-- Bold: large sentence-case display type and one saturated cobalt hero. Red is a thin accent line, not a second theme.
+- Clean: warm light surfaces, off-white cards with a single ink outline, one yellow field. No texture, no glass, no gradients.
+- Bold: large sentence-case display type and one saturated kunyit hero. Red is a thin accent line, not a second theme.
 - Honest: status and stock are always visible. Photos are real. No fake urgency, no hidden fees, no decoration that implies something the warung does not do.
 
 The customer page is a menu, not a landing page. Food and status come first.
@@ -24,7 +24,7 @@ The customer page is a menu, not a landing page. Food and status come first.
 5. **No surprises.** Prices, estimated total, and payment steps are visible before WhatsApp.
 6. **Calm under rush.** `/kelola` uses plain labels, immediate feedback, and an undo action.
 7. **Local voice.** Indonesian, casual, short. No corporate phrasing.
-8. **Poster, not template.** Hard ink outlines, one hard offset shadow per card, and a single tilted chili sticker on the hero photo. Those three are the signature. No halftone dots, diagonal stripes, gradients, glass, or extra stickers; the blue comes from the gerobak, flat and print-like.
+8. **Poster, not template.** Hard ink outlines, one hard offset shadow per card, and a single tilted chili sticker on the hero photo. Those three are the signature. No halftone dots, diagonal stripes, gradients, glass, or extra stickers; the yellow is the warung sign, flat and print-like.
 
 ## 3. Visual language
 
@@ -32,39 +32,38 @@ The customer page is a menu, not a landing page. Food and status come first.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--paper` | `#F6F9FC` | Page background, browser theme |
-| `--paper-2` | `#EAF2FA` | Alternating surface, disabled fill |
-| `--card` | `#FFFFFF` | Cards, inputs, drawer |
-| `--ink` | `#0B1B2B` | Text, icons |
-| `--ink-soft` | `#24384C` | Secondary text |
-| `--muted` | `#5A6B7C` | Helper text, timestamps |
-| `--line` | `#D9E5F0` | Dividers, 1 px borders |
-| `--blue` | `#1565C0` | Primary buttons, links, focus, brand mark |
-| `--blue-dark` | `#0B4A85` | Primary hover |
-| `--blue-deep` | `#083A69` | Footer, cart bar, toast |
-| `--blue-soft` | `#E8F1FA` | Info banner, selected states |
-| `--hero-blue` | `#0A4FB8` | Hero field |
-| `--hero-shadow` | `#041E3C` | Hero photo offset shadow |
-| `--chili` | `#C62828` | Sold out, errors, hero top rule |
+| `--paper` | `#FFF8E8` | Page background, browser theme |
+| `--paper-2` | `#F7EBD2` | Alternating surface, disabled fill |
+| `--card` | `#FFFDF7` | Cards, inputs, drawer |
+| `--ink` | `#171310` | Text, icons, primary buttons |
+| `--ink-soft` | `#4A4038` | Secondary text |
+| `--muted` | `#6E5E50` | Helper text, timestamps |
+| `--line` | `#E4D5BC` | Dividers, 1 px borders |
+| `--brand` | `#F2B705` | Hero field, brand letters, cart total |
+| `--brand-deep` | `#D99A00` | Yellow borders and accents |
+| `--brand-soft` | `#FCEFCF` | Info banner, selected states |
+| `--focus` | `#171310` | Focus ring |
+| `--chili` | `#C62828` | Links, hero top rule, sold out, errors |
 | `--chili-dark` | `#9E1F1F` | Danger button background, error text |
-| `--green` | `#1E7A4A` | Open status, available switch |
-| `--green-strong` | `#155F3A` | Open status text on light |
-| `--green-soft` | `#E5F4EA` | Open status background |
-| `--red-soft` | `#FBECEB` | Closed and sold-out background |
-| `--white` | `#FFFFFF` | Card surfaces, text on blue |
+| `--green` | `#1B6A40` | Open status, available switch |
+| `--green-strong` | `#0F4A2D` | Open status text on yellow |
+| `--green-soft` | `#E8F3E4` | Open status background |
+| `--red-soft` | `#FBEAE4` | Closed and sold-out background |
+| `--white` | `#FFFFFF` | Text on chili and danger fills |
 
-The blue is sampled from the gerobak in `public/assets/hero.jpg` (lit panel around `#234F7A`, shadow around `#0C2D5A`) and lifted to `#1565C0` for buttons and links. The hero field goes one step deeper to `#0A4FB8`, which keeps the cobalt punch and pushes white text to 7.44:1.
+Kunyit is the colour of the spice, the fried shallots, and the painted warung sign. It is a field colour, never a text colour: no type, thin icon, or 1 px rule in `--brand`. The gerobak blue in `public/assets/hero.jpg` (around `#396077` to `#508090`) is the only blue left on the page, and it becomes the focal point because nothing in the UI competes with it.
 
 Rules:
 
-- Primary button: `--blue` background, white text, 1 px blue border. Contrast 5.75:1.
-- Primary hover: `--blue-dark`. No gradient.
-- Secondary button: white background, 1 px `--line` border, ink text. Hover: blue border and blue text.
+- Primary button: `--ink` background, `--paper` text, 1 px ink border. Contrast 17.45:1.
+- Primary hover: `--ink-soft`. No gradient.
+- Secondary button: `--card` background, 1 px `--line` border, ink text. Hover: ink border, `--brand-soft` fill.
 - Danger: `--chili-dark` background, white text, 7.87:1.
+- Never use yellow for text, icons, or borders that carry meaning. Ink on `--brand` is 10.16:1; use it only for fills.
 - Never use color alone for status. Pair it with a label and a dot or icon.
 - No gradients on buttons, cards, or surfaces.
-- Focus ring: 3 px `--blue`, 3 px offset. On a blue surface, use a white ring.
-- Large surfaces stay light. Deep blue is only the footer, cart bar, and toast.
+- Focus ring: 3 px ink, 3 px offset. On the footer, cart bar, and toast, use `--brand` so the ring stays visible.
+- Large surfaces stay light. Ink is only the footer, cart bar, toast, and primary buttons.
 
 ### 3.2 Typography
 
@@ -115,16 +114,16 @@ Borders:
 Shadows:
 
 - Card: `4px 4px 0 var(--ink)` — one hard offset, no blur.
-- Hero photo: `8px 8px 0 var(--hero-shadow)` on mobile, `12px 12px 0` from 900 px.
+- Hero photo: `8px 8px 0 var(--ink)` on mobile, `12px 12px 0` from 900 px.
 - Sticker: `4px 4px 0 var(--ink)`.
-- Floating card: `0 18px 48px rgba(8, 58, 105, 0.18)` for dialogs, drawer, ticket.
-- Drawer and toast: `0 12px 30px rgba(8, 58, 105, 0.24)`.
+- Floating card: `0 18px 48px rgba(23, 19, 16, 0.18)` for dialogs, drawer, ticket.
+- Drawer and toast: `0 12px 30px rgba(23, 19, 16, 0.28)`.
 - Hover never adds a second shadow and never lifts the card.
 
 ### 3.4 Texture and decoration
 
-- Hero: flat `--hero-blue`, 3 px chili top rule, 3 px ink bottom rule. White headline, `#D7E5FA` subcopy, white eyebrow with a white 28 px rule. Buttons invert: white fill with `--blue-deep` label, and a transparent secondary with a 55% white border. No pattern, no stripes, no gradient.
-- Hero photo: 4/3, 5–6 px ink frame, 16 px radius, `--hero-shadow` offset, documentary caption below in `#C9DCF6`. One chili sticker, “Sejak 1980”, sits on the bottom-right corner, rotated -3°. Exactly one sticker on the page.
+- Hero: flat `--brand`, 3 px chili top rule, 3 px ink bottom rule. Ink headline, `--ink-soft` subcopy, ink eyebrow with an ink 28 px rule. Primary button is ink with cream text; secondary is transparent with a 55% ink border. No pattern, no stripes, no gradient.
+- Hero photo: 4/3, 5–6 px ink frame, 16 px radius, ink offset shadow, documentary caption below in `--ink-soft`. One chili sticker, “Sejak 1980”, sits on the bottom-right corner, rotated -3°. Exactly one sticker on the page.
 - Sold out is carried once, by the disabled “Habis” button. No second “Habis” badge on the same card.
 - Menu photos: real dish photos, portrait crops, 8 px radius. Missing photos fall back to the bowl illustration.
 - No paper grain, no halftone, no emoji decoration, no stock lifestyle imagery.
@@ -186,15 +185,15 @@ Shadows:
 
 | Variant | Background | Text | Border | Use |
 |---|---|---|---|---|
-| Primary | `--blue` | white | 1 px blue | Add, send, open, confirm |
+| Primary | `--ink` | `--paper` | 1 px ink | Add, send, open, confirm |
 | Secondary | `--card` | `--ink` | 1 px line | Copy, back, secondary actions |
 | Ghost | transparent | `--ink` | none | Cancel, quiet actions |
 | Danger | `--chili-dark` | white | 1 px chili-dark | Close warung, remove |
-| Link | transparent | `--blue` underline | none | “Lihat tiket”, “Tanya warung” |
+| Link | transparent | `--chili` underline | none | “Lihat tiket”, “Tanya warung” |
 
 Sizes: sm 44 px, md 48 px, lg 56 px. Customer actions use md or lg. Admin actions are forced to 56 px by `.admin-body` even when marked sm or md. Full-width on mobile for primary checkout actions.
 
-Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-allowed cursor, `aria-disabled="true"`. On the blue hero, the disabled secondary link uses a 6% white fill, 30% white border, and `#C7D9EC` text.
+Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-allowed cursor, `aria-disabled="true"`. On the yellow hero, primary stays ink with cream text, secondary goes transparent with an ink border. The disabled secondary link uses a 6% ink fill, 30% ink border, and `#6B5B4A` text.
 
 ### 5.2 Status pill
 
@@ -207,20 +206,20 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 ### 5.3 Info banner
 
-- Full-width `--blue-soft` band at the top.
+- Full-width `--brand-soft` band at the top.
 - 1 px `--line` bottom border.
-- 20 px blue circle with “!”, plus 13 px semibold text.
+- 20 px ink circle with a yellow “!”, plus 13 px semibold text.
 - Max 80 chars; wraps to two lines on mobile.
 - Not dismissible.
 
 ### 5.4 Menu card
 
-- White card, 2 px `--ink` border, 12 px radius, `4px 4px 0 var(--ink)` shadow.
+- Off-white card, 2 px `--ink` border, 12 px radius, `4px 4px 0 var(--ink)` shadow.
 - Padding 16 px; 12 px on photo cards from 640 px.
 - Photo: 96 px wide on mobile, 1 px line border, 8 px radius, stretched to card height. Missing photo falls back to the bowl illustration.
 - Name: 17–19 px, 800 weight.
 - Description: 13 px, muted, clamped to two lines on photo cards.
-- Badge: 10 px uppercase, 1 px border, 999 px radius. Only add-ons carry one: “Tambahan”, blue.
+- Badge: 10 px uppercase, 1 px border, 999 px radius. Only add-ons carry one: “Tambahan”, yellow fill with ink text.
 - Price: plain text, 13–14 px, 700 weight. No price pill.
 - Add button: 48 px primary, “Tambah”. Closed store: disabled, text “Tutup”. Sold out: disabled, text “Habis”.
 - Add-on card: badge “Tambahan”, disabled button “Pilih di keranjang”.
@@ -230,7 +229,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 ### 5.5 Quantity stepper
 
-- 44×44 px buttons, 1 px `--line` border, white background, 8 px radius.
+- 44×44 px buttons, 1 px `--line` border, `--card` background, 8 px radius.
 - Number centered, 16 px bold, min-width 30 px.
 - Minus disabled at 1; plus disabled at 10 or when the total unit cap is reached.
 - Accessible labels: “Kurangi porsi”, “Tambah porsi”.
@@ -249,23 +248,23 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 ### 5.7 Chips
 
 - Height 56 px in `/kelola`; 1 px `--line` border, 999 px radius, 14 px bold.
-- Unselected: white background, ink text.
-- Selected: blue background, white text.
+- Unselected: `--card` background, ink text.
+- Selected: ink background, cream text.
 - Used for closure reasons. Radio semantics with native inputs inside labels.
 
 ### 5.8 Inputs and textareas
 
-- Height 52 px customer, 56 px admin; 1 px `--line` border, 8 px radius, white background.
+- Height 52 px customer, 56 px admin; 1 px `--line` border, 8 px radius, `--card` background.
 - Font-size 16 px (prevents iOS zoom).
 - Label above, 14 px bold; helper below, 13 px muted; error below, 13 px chili.
-- Focus: 2 px blue outline, 1 px offset.
+- Focus: 2 px ink outline, 1 px offset. Focus is never red; red belongs to errors.
 - Error: chili border + `aria-invalid="true"` + error text linked by `aria-describedby`.
 - Character counter on the right for limited fields.
 - No placeholder-only labels.
 
 ### 5.9 Cart line
 
-- White block, 1 px `--line` border, 10 px radius.
+- Card block, 1 px `--line` border, 10 px radius.
 - Top row: item name + line total; quantity stepper on the right.
 - For mie lines, quantity applies the same sayur, add-on, and note to every bowl in the line. The add-on stepper is per bowl; the line total multiplies by quantity.
 - Options: sayur checkbox styled as a chip, bakso stepper, note input.
@@ -277,7 +276,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 - Mobile: fixed bottom, 100% width, 92dvh, 16 px top radius, 1 px line border, drag handle.
 - Desktop: fixed right, 420 px, full height, 1 px left border, no radius.
-- Backdrop: `rgba(8, 58, 105, 0.45)`.
+- Backdrop: `rgba(23, 19, 16, 0.5)`.
 - Focus moves to the sheet; Escape closes; body scroll locked.
 - Header: title + 44 px close button.
 - Body scrolls; footer action stays reachable above the keyboard.
@@ -285,7 +284,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 ### 5.11 Toast
 
-- `--blue-deep` background, white text, 10 px radius, soft shadow.
+- Ink background, cream text, 10 px radius, soft shadow.
 - Position: bottom center, above the cart bar and safe area.
 - Auto-dismiss after 6 s; pause on hover/focus.
 - `role="status"`, `aria-live="polite"`.
@@ -294,13 +293,13 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 ### 5.12 Dialog
 
 - Mobile: bottom sheet; desktop: centered card, max-width 480 px.
-- White card, 1 px line border, 16 px radius, `--shadow-float`.
+- Card, 1 px line border, 16 px radius, `--shadow-float`.
 - Title 22 px, body 15 px, actions stacked on mobile and inline on desktop.
 - Destructive actions use danger styling and a clear consequence sentence.
 
 ### 5.13 Ticket
 
-- Max-width 520 px, centered, white card, 2 px ink border, 16 px radius, `4px 4px 0 var(--ink)` shadow.
+- Max-width 520 px, centered, card, 2 px ink border, 16 px radius, `4px 4px 0 var(--ink)` shadow.
 - No perforation notches: the card is a poster panel, not a till receipt.
 - Code: 44–64 px display type, letter-spacing 0.06em.
 - 1 px dashed divider between header and items.
@@ -315,23 +314,23 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 **Info banner (conditional)**
 
-`--blue-soft` band, blue icon, text from `store.info`. Example: “Besok tutup, buka lagi Jumat.”
+`--brand-soft` band, ink icon with a yellow “!”, text from `store.info`. Example: “Besok tutup, buka lagi Jumat.”
 
 **Header**
 
-- Left: PB monogram (blue square, white letters, 8 px radius) + “Pak Bonci”. The header stays short at every width; the hero carries the full warung name. The link keeps the full name in `aria-label`.
+- Left: PB monogram (ink square, yellow letters, 8 px radius) + “Pak Bonci”. The header stays short at every width; the hero carries the full warung name. The link keeps the full name in `aria-label`.
 - Right: status pill only. No link to `/kelola`.
 - Sticky on all sizes, 56 px high, 1 px line bottom.
 
 **Hero**
 
-- Background: `--hero-blue`, 3 px chili top rule, 3 px ink bottom rule. All hero text is white or `#D7E5FA`.
-- Eyebrow: “WARUNG MIE AYAM”, white, with a 28 px white rule before it. “Sejak 1980” is the sticker on the photo, not a second eyebrow.
+- Background: `--brand`, 3 px chili top rule, 3 px ink bottom rule. Headline is ink, subcopy and status line are `--ink-soft`.
+- Eyebrow: “WARUNG MIE AYAM”, ink, with a 28 px ink rule before it. “Sejak 1980” is the sticker on the photo, not a second eyebrow.
 - H1: “Mie Ayam Bakso dan Ceker Pak Bonci”, in display type. The warung name is the headline; the header only carries “Pak Bonci”.
 - Subcopy: “Selamat datang di warung Pak Bonci. Dari sini kamu bisa pesan mie ayam. Cek stok dulu, pilih menu, lalu kirim ke WhatsApp warung.”
 - CTAs: primary “Lihat menu”, secondary “Tanya warung”.
 - Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis · Diperbarui 5 menit lalu”. The dot follows the status color.
-- Visual: 4/3 photo, 5 px ink frame on mobile and 6 px from 900 px, 16 px radius, `8px 8px 0` offset shadow on mobile and `12px 12px 0` from 900 px. Caption “Gerobak di Singosari, Semarang.” in `#C9DCF6`. If no photo, the bowl illustration.
+- Visual: 4/3 photo, 5 px ink frame on mobile and 6 px from 900 px, 16 px radius, `8px 8px 0` offset shadow on mobile and `12px 12px 0` from 900 px. Caption “Gerobak di Singosari, Semarang.” in `--ink-soft`. If no photo, the bowl illustration.
 - Sticker: “Sejak 1980”, chili fill, 2 px ink border, 8 px radius, display type, rotated -3°, `4px 4px 0` ink shadow, sitting on the photo's bottom-right corner. Exactly one sticker on the page.
 - No prices in the hero.
 
@@ -368,15 +367,15 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 **Footer**
 
-- `--blue-deep` background, light text.
+- Ink background, cream text.
 - Warung name, address if configured, WhatsApp link, “Cara bayar” link.
 - Small print: “Pesanan dikirim lewat WhatsApp. Halaman ini tidak menerima pembayaran.”
 - No link to `/kelola`.
 
 **Cart bar**
 
-- Sticky bottom, `--blue-deep`, white count and price, 12 px radius.
-- Right: white button with deep blue text “Lihat pesanan”.
+- Sticky bottom, ink, cream count, yellow total, 12 px radius.
+- Right: yellow button with ink text “Lihat pesanan”.
 - Hidden when the cart is empty.
 - If the warung closes or items sell out mid-session, the bar stays; checkout explains the block.
 
@@ -417,7 +416,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 **Auth shell**
 
-- `--paper` page, centered white card, max-width 420 px, 16 px radius, `--shadow-float`.
+- `--paper` page, centered card, max-width 420 px, 16 px radius, `--shadow-float`.
 - PB monogram, “Kelola warung”, helper “Masuk dengan PIN 6 digit.”
 - PIN input 56 px, 24 px letter-spacing, centered, `inputmode="numeric"`, `autocomplete="one-time-code"`.
 - Setup: PIN + “Ulangi PIN” + “Jangan bagikan PIN ini.”
@@ -432,7 +431,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 
 **Setup warning (conditional)**
 
-- Blue banner: “Pengaturan warung belum lengkap.”
+- Yellow banner: “Pengaturan warung belum lengkap.”
 - Detail behind a disclosure: WhatsApp number, address, maps, QRIS.
 - Operator copy: “Lengkapi dulu sebelum warung dibuka. Halaman ini khusus pengelola.” Do not show raw config keys.
 
@@ -663,15 +662,15 @@ See `docs/SPEC.md` §12 for the exact templates.
 | Menu item photos | R2 `menu/<item-id>-<version>.ext`, served at `/media/menu/*`; static fallback `public/assets/menu/<item-id>.jpg` | Portrait crops about 480×623, under 80 KB each (uploads accepted up to 2 MB / 2000 px, validated server-side). Current static files are internet placeholders; replace with the warung's own photos before production. |
 | Hero fallback | `public/assets/bowl.svg` | Bowl illustration, navy outline, warm food colors, no text. |
 | QRIS | R2 `qris-<version>.ext`, served at `/media/*`; static fallback `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR. Upload in `/kelola`. |
-| Logo / favicon | R2 `logo-<version>.ext` via `GET /favicon`; static fallback `public/assets/favicon.svg` | Square 1:1, at least 512×512, simple mark that reads at 16 px. Upload in `/kelola`; replaces the PB monogram in the header. Fallback is the PB monogram, `#1565C0` square, `#0B1B2B` border. |
+| Logo / favicon | R2 `logo-<version>.ext` via `GET /favicon`; static fallback `public/assets/favicon.svg` | Square 1:1, at least 512×512, simple mark that reads at 16 px. Upload in `/kelola`; replaces the PB monogram in the header. Fallback is the PB monogram: ink square, yellow letters, `public/assets/favicon.svg`. |
 | Fonts | `public/assets/fonts/` | Self-hosted Archivo Black + Plus Jakarta Sans woff2. |
 
 If the hero photo or a menu photo is missing or fails to load, the fallback illustration must look intentional. Do not show a broken image icon. Temporary internet photos must be replaced before launch.
 
 ## 10. Accessibility
 
-- Contrast: ink on paper 16.48:1; muted on paper 5.19:1; white on blue 5.75:1; white on chili-dark 7.87:1; white on blue-deep 11.54:1; white on hero blue 7.44:1; hero subcopy `#D7E5FA` on hero blue 5.84:1; hero caption `#C9DCF6` on hero blue 5.33:1; open dot `#8FE7B4` on hero blue 5.05:1; closed dot `#FFC9C4` on hero blue 5.10:1.
-- Disabled text may be lower contrast; keep it legible. The disabled hero secondary link uses `#B9CDEA` on the hero field at 4.6:1.
+- Contrast: ink on paper 17.45:1; ink on card 18.16:1; ink-soft on paper 9.53:1; muted on paper 5.87:1; ink on brand 10.16:1; ink-soft on brand 5.55:1; brand on ink 10.16:1; white on chili 5.62:1; white on chili-dark 7.87:1; open status `#0F4A2D` on brand 5.67:1; closed status `#7E1717` on brand 5.71:1; chili link on paper 5.31:1.
+- Disabled text may be lower contrast; keep it legible. The disabled hero secondary link uses `#6B5B4A` on the hero field at 4.36:1.
 - All interactive elements are reachable by keyboard.
 - Focus ring visible on every interactive element.
 - Inputs have visible labels, not placeholder-only labels.

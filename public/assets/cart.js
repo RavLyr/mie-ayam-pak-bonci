@@ -636,7 +636,7 @@ async function sendOrder(event) {
       showBlock(
         'Warung sedang tutup',
         fresh.store.reopenEstimate
-          ? `Perkiraan buka: ${fresh.store.reopenEstimate}.`
+          ? `Buka lagi: ${fresh.store.reopenEstimate}`
           : 'Menu tetap bisa dilihat. Coba lagi saat warung buka.',
         { tanya: true }
       );

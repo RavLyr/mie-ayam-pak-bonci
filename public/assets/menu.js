@@ -126,6 +126,17 @@ function render(menu, { groups = true } = {}) {
   wireWhatsApp(menu);
 }
 
+// "Lainnya" is an admin category, not a customer-facing reason. When the
+// operator picks it, the note is the reason; otherwise the chip is the reason
+// and the note adds detail.
+function closureReasonText(store) {
+  const reason = (store.closureReason || '').trim();
+  const note = (store.closureNote || '').trim();
+  if (!reason) return '';
+  if (reason === 'Lainnya') return note;
+  return note ? `${reason} · ${note}` : reason;
+}
+
 function renderStatus(menu) {
   const open = menu.store.isOpen;
   const pill = document.getElementById('header-status');
@@ -138,18 +149,28 @@ function renderStatus(menu) {
 
   const line = document.getElementById('hero-status');
   if (line) {
-    const updated = menu.store.updatedAt
-      ? `Diperbarui ${timeAgo(menu.store.updatedAt)}`
-      : 'Baru saja diperbarui';
     if (open) {
+      const updated = menu.store.updatedAt
+        ? `Diperbarui ${timeAgo(menu.store.updatedAt)}`
+        : 'Baru saja diperbarui';
       line.textContent = `Buka sekarang · ${updated}`;
       line.className = 'hero-status is-open';
     } else {
-      const reason = menu.store.closureReason
-        ? ` · ${menu.store.closureReason}`
-        : '';
-      line.textContent = `Tutup${reason} · ${updated}`;
+      const reason = closureReasonText(menu.store);
+      line.textContent = reason ? `Tutup · ${reason}` : 'Tutup';
       line.className = 'hero-status is-closed';
+    }
+  }
+
+  const reopen = document.getElementById('hero-reopen');
+  if (reopen) {
+    const estimate = (menu.store.reopenEstimate || '').trim();
+    if (!open && estimate) {
+      reopen.textContent = `Buka lagi: ${estimate}`;
+      reopen.hidden = false;
+    } else {
+      reopen.textContent = '';
+      reopen.hidden = true;
     }
   }
 }
@@ -177,26 +198,25 @@ function renderClosure(menu) {
   panel.hidden = false;
   const title = document.getElementById('closure-title');
   const detail = document.getElementById('closure-detail');
+  const reopen = document.getElementById('closure-reopen');
   const meta = document.getElementById('closure-meta');
 
   if (title) title.textContent = 'Warung sedang tutup';
 
   if (detail) {
-    const parts = [];
-    if (menu.store.closureReason) {
-      parts.push(menu.store.closureReason);
-      if (menu.store.closureNote) parts.push(menu.store.closureNote);
-    } else {
-      parts.push('Belum ada keterangan. Coba tanya warung.');
-    }
-    detail.textContent = parts.join(' · ');
+    detail.textContent =
+      closureReasonText(menu.store) ||
+      'Belum ada keterangan. Coba tanya warung.';
+  }
+
+  const estimate = (menu.store.reopenEstimate || '').trim();
+  if (reopen) {
+    reopen.textContent = estimate ? `Buka lagi: ${estimate}` : '';
+    reopen.hidden = !estimate;
   }
 
   if (meta) {
     const parts = [];
-    if (menu.store.reopenEstimate) {
-      parts.push(`Perkiraan buka: ${menu.store.reopenEstimate}`);
-    }
     if (menu.store.updatedAt) {
       parts.push(`Diperbarui ${timeAgo(menu.store.updatedAt)}`);
     }

@@ -1524,45 +1524,135 @@ h4 {
   margin-top: 4px;
 }
 
-.type-field {
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
+.pickup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 18px;
+  padding: 12px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--brand-soft);
 }
 
-.type-field legend {
-  padding: 0;
+.pickup-card strong {
   font-size: 14px;
+}
+
+.pickup-card small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.pickup-address {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.pickup-maps {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* --- Payment step --------------------------------------------------------- */
+
+.pay-title {
+  margin: 2px 0 4px;
+  font-size: 24px;
+}
+
+.pay-title:focus {
+  outline: none;
+}
+
+.pay-lead {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.pay-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 800;
 }
 
-.type-card {
+.pay-total strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.drawer-qris {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.drawer-qris img {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+}
+
+.proof-pick {
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   min-height: 56px;
-  margin-top: 8px;
+  margin-top: 14px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px dashed var(--ink);
   border-radius: 10px;
   background: var(--card);
   cursor: pointer;
 }
 
-.type-card input {
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--ink);
-  flex: none;
+.proof-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
 }
 
-.type-card strong {
+.proof-pick:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.proof-pick-text strong {
   display: block;
   font-size: 14px;
 }
 
-.type-card small {
+.proof-pick-text small {
   display: block;
   margin-top: 2px;
   font-size: 12px;
@@ -1570,14 +1660,56 @@ h4 {
   color: var(--muted);
 }
 
-.type-card:has(input:checked) {
-  border-color: var(--ink);
+.proof-preview,
+.confirm-proof {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.proof-preview {
+  margin-top: 10px;
+}
+
+.confirm-proof {
+  margin-bottom: 12px;
   background: var(--brand-soft);
 }
 
-.type-card:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+.proof-preview img,
+.confirm-proof img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.confirm-proof img {
+  width: 44px;
+  height: 44px;
+}
+
+.proof-meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.proof-meta strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.proof-meta span {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .alert {
@@ -2670,7 +2802,7 @@ h4 {
   color: var(--muted);
 }
 
-.ticket-courier {
+.ticket-pickup {
   margin-top: 14px;
   padding: 12px;
   border: 1px dashed var(--line);
@@ -2678,16 +2810,16 @@ h4 {
   background: var(--card);
 }
 
-.ticket-courier h2 {
+.ticket-pickup h2 {
   font-size: 14px;
 }
 
-.ticket-courier p {
+.ticket-pickup p {
   margin-top: 2px;
   font-size: 13px;
 }
 
-.ticket-courier .button-row {
+.ticket-pickup .button-row {
   margin-top: 10px;
 }
 

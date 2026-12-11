@@ -87,7 +87,7 @@ Public configuration has two layers. The **address and WhatsApp number** are nor
 |---|---|---|
 | `STALL_NAME` | `Mie Ayam Bakso Ceker Pak Bonci` | Display name. |
 | `WA_NUMBER` | `[WA_NUMBER]` | Fallback number, digits only, country code, no `+`. |
-| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Fallback pickup address for couriers. |
+| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Fallback pickup address shown in checkout and on the ticket. |
 | `MAPS_URL` | `[MAPS_URL]` | Google Maps pin link. |
 
 Set them in `wrangler.jsonc` under `vars` (shown above). They are public by design and are served by `/api/v1/menu`; they are not secrets.
@@ -101,8 +101,8 @@ Precedence for the address and number:
 If a value is missing, the app degrades gracefully:
 
 - No WhatsApp number: “Buka WhatsApp” is disabled, copy still works, `/kelola` shows a setup warning.
-- No address / `MAPS_URL`: the footer line is hidden and the courier card shows “Alamat belum diatur”; copy/maps disabled.
-- No QRIS image: `/bayar` shows a placeholder and a WhatsApp link.
+- No address / `MAPS_URL`: the footer line is hidden, the checkout pickup card shows only the label, and the ticket hides the pickup card.
+- No QRIS image: the checkout payment step and `/bayar` explain that the warung sends the QRIS in WhatsApp, and the order can still be sent.
 
 ### 2.5 Sync the menu
 
@@ -165,6 +165,10 @@ Until a logo is uploaded, the app uses `public/assets/favicon.svg` and the `PB` 
 ### 2.10 Add the QRIS image
 
 Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast). The editor keeps the whole image, caps the longest side at 1000 px, and re-encodes to PNG so the code stays crisp; do not zoom or pan into the white border around the QR. It is stored in R2 as `qris-<version>.<ext>`, its path is saved in `settings.qris_url`, and the payment page uses it without a redeploy. The image never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
+
+### 2.11 Payment proof on the customer phone
+
+The proof screenshot is never uploaded. The checkout decodes it, shrinks it to at most 1280 px on the long edge, re-encodes it to WebP (under 1.2 MB), and hands the Blob to the OS share sheet so WhatsApp can attach it to the order message. Nothing appears in R2, D1, or the Worker logs, and nothing needs cleaning up. If a customer says the photo did not arrive, the cause is the phone or WhatsApp share sheet, not the app: ask them to use “Buka WhatsApp saja” and attach the screenshot manually.
 
 ### 2.11 Add the hero photo
 
@@ -348,9 +352,9 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Menu is empty | Run `npm run menu:sync:remote`; check `menu_items.is_active`. |
 | Status does not update | Check `/api/v1/menu` response; check D1 `store_status`; check `updated_at`. |
 | “Buka WhatsApp” disabled | No saved number in `/kelola` → **Kontak warung**, and `WA_NUMBER` is missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
-| Courier address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
+| Pickup address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
 | Saved contacts do not appear | Check `settings` for `stall_address` / `wa_number`; an empty stored value intentionally clears the field. |
-| QRIS page shows placeholder | No `qris_url` setting and no `public/assets/qris.png`; upload in `/kelola` (§2.10). |
+| QRIS missing in checkout or `/bayar` | No `qris_url` setting; upload in `/kelola` (§2.10). Checkout still works, it just tells the customer to ask for the QRIS. |
 | Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |

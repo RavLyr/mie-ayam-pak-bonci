@@ -1,6 +1,6 @@
 # ADR-0005: Dine-in stays walk-in only
 
-- Status: Accepted
+- Status: Accepted. Superseded in part by ADR-0013 (pickup only; the courier type is gone).
 - Date: 2026-12-05
 - Deciders: Owner
 - Related: `docs/SPEC.md` §3, §8.3, §8.8

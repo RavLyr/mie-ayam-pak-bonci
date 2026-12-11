@@ -244,7 +244,8 @@ acceptance criterion to the task that proves it.
   - Depends on: T16
   - Step 2 of the drawer ("Lengkapi & kirim"): name (2–20 chars, nickname
     allowed, letters/spaces/apostrophes/dots/hyphens only, no digits),
-    type cards (Ambil sendiri / Kurir instan), order note max 120 chars
+    a fixed "Pick up di warung" card (address + Maps when configured;
+    no order-type choice), order note max 120 chars
     with helper "Jangan tulis alamat atau nomor HP di sini."
   - No phone, address, table, or schedule fields exist.
   - Check: digit-containing name is rejected inline; empty form cannot
@@ -266,9 +267,9 @@ acceptance criterion to the task that proves it.
 
 - [x] **T19 WhatsApp message, confirmation, ticket data**
   - Depends on: T18
-  - Build message text exactly per §12.1 / §12.2 (pickup and courier):
-    greeting, `#CODE`, name, type, numbered lines with options and notes,
-    estimated total, payment note. No emoji.
+  - Build message text exactly per §12.1 / §12.2 (QRIS and cash):
+    greeting, `#CODE`, name, "Ambil: di warung", numbered lines with
+    options and notes, estimated total, payment note. No emoji.
   - Client-generated 4-char code, alphabet excludes `0`, `O`, `1`, `I`;
     code and ticket payload go to `sessionStorage`; cart clears when the
     confirmation view appears.
@@ -285,9 +286,9 @@ acceptance criterion to the task that proves it.
 - [x] **T20 Ticket page (`/tiket`)**
   - Depends on: T19
   - `public/tiket.html` + `public/assets/tiket.js`: large code, name,
-    items with sayur/add-ons/notes, estimated total, payment note, and
-    courier pickup info (address + "Buka Google Maps" only when
-    configured, otherwise "Alamat warung belum diatur").
+    items with sayur/add-ons/notes, estimated total, payment note, and the
+    pickup card (address + "Buka Google Maps" only when configured; the
+    card is hidden when neither is set).
   - Graceful empty state when no ticket exists in this tab; print styles.
   - Check: completes the flow from T19 with no server state involved.
   - Spec: §8.5, §8.8, DESIGN.md §6.2. Acceptance: #10.

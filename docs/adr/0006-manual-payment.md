@@ -1,6 +1,6 @@
 # ADR-0006: No payment gateway; cash, static QRIS, manual transfer
 
-- Status: Accepted
+- Status: Accepted. Superseded in part by ADR-0013 (QRIS proof is shared with the order and never stored).
 - Date: 2026-12-05
 - Deciders: Owner
 - Related: `docs/SPEC.md` §8.7, `docs/DESIGN.md` §6.4

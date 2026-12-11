@@ -23,7 +23,7 @@ The constraint that shapes the fix: `wa.me` links cannot carry an image. Any pro
 2. Re-validation, then the payment step: QRIS image, estimated total, save-QRIS action, proof picker.
 3. Confirmation: code, proof card, message preview, one send action.
 
-**The proof is a share-sheet attachment, not an upload.** The phone decodes the chosen image, scales it to at most 1280 px on the long edge, re-encodes it to WebP (JPEG fallback), caps it near 1.2 MB, and keeps it in a Blob. When `navigator.canShare({ files })` accepts it, the primary action calls `navigator.share({ files, text })` and WhatsApp receives the photo with the order text as the caption. Otherwise the existing `wa.me` path opens and the customer attaches the file manually.
+**The proof is a share-sheet attachment, not an upload.** The phone decodes the chosen image, scales it to at most 2560 px on the long edge, re-encodes it to WebP (JPEG fallback), caps it near 2 MB, and keeps it in a Blob. When `navigator.canShare({ files })` accepts it, the primary action calls `navigator.share({ files, text })` and WhatsApp receives the photo with the order text as the caption. Otherwise the existing `wa.me` path opens and the customer attaches the file manually.
 
 **Nothing is stored.** No Worker route accepts the image, no R2 object is written, no D1 column is added, no log line contains it. The Blob is revoked when the customer starts a new order.
 

@@ -355,7 +355,7 @@ The final send step does not re-fetch: stock changed while the customer paid is 
 - Methods: static QRIS, or cash at the warung.
 - The payment step shows the QRIS image from `/media/*` (uploaded in `/kelola`) and the estimated total. “Simpan gambar QRIS” downloads it so the customer can open it inside a banking app on the same phone.
 - When no QRIS has been uploaded, the step says so, tells the customer the warung will send the QRIS in WhatsApp, and still allows the order.
-- The proof is optional: cash customers skip it. A chosen image is decoded, scaled to at most 1280 px on the long edge, re-encoded to WebP (JPEG fallback), and capped near 1.2 MB, all on the phone.
+- The proof is optional: cash customers skip it. A chosen image is decoded, scaled to at most 2560 px on the long edge, re-encoded to WebP (JPEG fallback), and capped near 2 MB, all on the phone. Phone screenshots (1080x2400, 1440x3120) stay at native resolution, so the receipt text keeps the same sharpness as the screen.
 - The proof is never uploaded. No Worker route, R2 object, D1 column, or log line ever receives it; it lives in a Blob until the share sheet takes it.
 - `/bayar` stays as the instructions page reached from the ticket; it shows the same QRIS and links to WhatsApp.
 - No payment state is stored in the app. The operator verifies payment by looking at the WhatsApp message and the attached proof.

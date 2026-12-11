@@ -34,8 +34,12 @@ let orderDone = false;
 let proof = null;
 let qrisSrc = null;
 
-const PROOF_MAX_EDGE = 1280;
-const PROOF_MAX_BYTES = 1200000;
+// A phone screenshot is 1080x2400 or 1440x3120; 2560 keeps both at native
+// pixels, so the receipt text stays exactly as sharp as the screen.
+const PROOF_MAX_EDGE = 2560;
+const PROOF_MAX_BYTES = 2000000;
+const PROOF_QUALITY_START = 0.92;
+const PROOF_QUALITY_FLOOR = 0.6;
 
 function newUid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -781,10 +785,10 @@ async function prepareProofFile(file) {
   }
 
   const type = webpSupported() ? 'image/webp' : 'image/jpeg';
-  let quality = 0.85;
+  let quality = PROOF_QUALITY_START;
   let blob = await canvasToBlob(canvas, type, quality);
-  while (blob && blob.size > PROOF_MAX_BYTES && quality > 0.45) {
-    quality -= 0.1;
+  while (blob && blob.size > PROOF_MAX_BYTES && quality > PROOF_QUALITY_FLOOR) {
+    quality -= 0.08;
     blob = await canvasToBlob(canvas, type, quality);
   }
   if (!blob) throw new Error('encode');

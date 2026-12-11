@@ -664,7 +664,7 @@ function renderQris(url) {
   if (title) title.textContent = url ? 'Bayar pakai QRIS' : 'Bayar di warung';
   if (lead) {
     lead.textContent = url
-      ? 'Pindai, simpan bukti bayarnya, lalu kirim sekalian dengan pesanan.'
+      ? 'Pindai, isi nominalnya di aplikasi bank, simpan bukti bayarnya, lalu kirim sekalian dengan pesanan.'
       : 'Warung kirim QRIS lewat WhatsApp setelah pesanan masuk. Bisa juga bayar tunai waktu ambil.';
   }
 

@@ -416,7 +416,7 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 **Cart drawer, step 3: Bayar dulu**
 
 - Title in the drawer head: “Bayar dulu”. Back link “Kembali ke nama”.
-- H3 “Bayar pakai QRIS” in display type, 24 px; lead “Pindai, simpan bukti bayarnya, lalu kirim sekalian dengan pesanan.”
+- H3 “Bayar pakai QRIS” in display type, 24 px; lead “Pindai, isi nominalnya di aplikasi bank, simpan bukti bayarnya, lalu kirim sekalian dengan pesanan.”
 - Total strip: brand fill, 2 px ink border, “Yang dibayar” + amount in display type. The amount is the estimated total.
 - QRIS frame: dashed line, paper fill, image capped at 240 px. Ghost “Simpan gambar QRIS” under it, using `download`.
 - No QRIS: the frame says “QRIS belum tersedia” / “Kirim pesanan dulu. Warung kirim QRIS lewat WhatsApp.” The H3 becomes “Bayar di warung”.

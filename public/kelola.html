@@ -180,7 +180,7 @@
             <div>
               <label class="btn btn-secondary btn-lg editor-upload-label" for="logo-input">Ganti logo</label>
               <input id="logo-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
-              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB. Kotak 1 banding 1, minimal 512 piksel.</p>
+              <p class="field-help">JPG, PNG, atau WebP. Foto otomatis dikecilkan. Kotak 1 banding 1, minimal 512 piksel.</p>
             </div>
           </div>
 
@@ -191,7 +191,7 @@
             <div>
               <label class="btn btn-secondary btn-lg editor-upload-label" for="hero-input">Ganti foto besar</label>
               <input id="hero-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
-              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB. Kotak 4 banding 3 paling pas.</p>
+              <p class="field-help">JPG, PNG, atau WebP. Foto otomatis dikecilkan. Kotak 4 banding 3 paling pas.</p>
             </div>
           </div>
 
@@ -202,7 +202,7 @@
             <div>
               <label class="btn btn-secondary btn-lg editor-upload-label" for="qris-input">Ganti QRIS</label>
               <input id="qris-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
-              <p class="field-help">JPG, PNG, atau WebP. Maksimal 2 MB.</p>
+              <p class="field-help">JPG, PNG, atau WebP. Foto otomatis dikecilkan. Jangan potong kotak QR.</p>
             </div>
           </div>
         </div>
@@ -296,6 +296,34 @@
       <div class="modal-actions">
         <button id="pin-confirm" class="btn btn-primary btn-lg" type="button">Ganti PIN</button>
         <button id="pin-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="photo-dialog" class="modal photo-modal" aria-labelledby="photo-title">
+    <div class="modal-card">
+      <h2 id="photo-title">Atur foto</h2>
+      <p id="photo-hint">Geser untuk mengatur posisi, cubit untuk memperbesar.</p>
+
+      <div class="photo-stage">
+        <canvas id="photo-canvas" class="photo-canvas" role="img" aria-label="Pratinjau potongan foto"></canvas>
+      </div>
+
+      <div class="photo-tools">
+        <button id="photo-rotate-left" class="photo-btn" type="button" aria-label="Putar ke kiri">↺</button>
+        <button id="photo-rotate-right" class="photo-btn" type="button" aria-label="Putar ke kanan">↻</button>
+        <button id="photo-reset" class="photo-btn photo-btn-text" type="button">Tengah</button>
+        <label class="photo-zoom">
+          <span class="visually-hidden">Perbesar foto</span>
+          <input id="photo-zoom" type="range" min="1" max="3" step="0.01" value="1">
+        </label>
+      </div>
+
+      <p id="photo-meta" class="photo-meta">Menyiapkan foto…</p>
+
+      <div class="modal-actions">
+        <button id="photo-confirm" class="btn btn-primary btn-lg" type="button">Pakai foto</button>
+        <button id="photo-cancel" class="btn btn-ghost btn-lg" type="button">Batal</button>
       </div>
     </div>
   </dialog>

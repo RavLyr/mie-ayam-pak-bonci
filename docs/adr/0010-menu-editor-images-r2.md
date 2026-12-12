@@ -34,9 +34,9 @@ shared host or VPS, which cannot run this Worker+D1 architecture.
   `public/assets/` when no R2 object exists. Uploads are versioned so a
   replaced photo never serves stale from caches.
   The server validates type (JPEG/PNG/WebP by magic bytes, never the
-  client-supplied name), size (≤ 2 MB), and dimensions (≤ 2000 px);
-  there is no client-side resizing or cropping — the operator uploads a
-  near-square crop and the existing CSS `object-fit: cover` frames it.
+  client-supplied name), size (≤ 2 MB), and dimensions (≤ 2000 px).
+  ADR-0012 later added a client-side crop and compress step in front of
+  the upload; the server checks did not change.
 - **Security model unchanged.** The shared PIN from ADR-0007 guards every
   new endpoint; state-changing requests still require same-origin
   `Origin`. No new auth surface, no public upload path.

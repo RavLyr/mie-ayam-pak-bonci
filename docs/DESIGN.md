@@ -308,6 +308,19 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 - Footer: “Tunjukkan halaman ini ke warung.”
 - Print styles: white background, black text, no shadow, hide actions.
 
+### 5.14 Photo editor
+
+One dialog handles every upload: logo, hero photo, QRIS, and item photos.
+
+- Stage: the crop frame itself, 1 px `--line` border, 12 px radius, `--paper-2` backing. The frame hugs the photo, so a portrait crop does not float inside a wide empty box.
+- Frame per slot: logo 1:1 (1024 px), hero 4:3 (1600×1200), item photo 720×935, QRIS follows the uploaded image (longest side ≤ 1000 px) so nothing is cropped.
+- Controls: rotate left, rotate right, “Tengah” reset, and a 1×–3× zoom slider. Drag to pan, pinch on touch, wheel on desktop.
+- Output line under the controls: `1600 × 1200 px · 121 KB`, muted, tabular numbers. It refreshes after every move.
+- Actions inline: “Pakai foto” primary, “Batal” ghost. Both 56 px and equal width.
+- The device re-encodes to WebP (PNG for QRIS) at the highest quality that fits under 1.95 MB, with a 2000 px ceiling. A portrait crop shrinks sideways so the whole card stays inside 92dvh.
+- Nothing uploads until “Pakai foto”. Closing the dialog throws the edit away and keeps the old image.
+- Never rely on the browser alone: the server repeats magic-byte, size, and dimension checks.
+
 ## 6. Page specs
 
 ### 6.1 Customer menu `/`
@@ -487,6 +500,10 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 - Below the rows: “Tambah menu baru” form, “Bahan baru” form, hero photo slot, QRIS slot.
 - Category label: “Kategori”.
 - QRIS helper: “Tampil di halaman cara bayar. Pastikan gambarnya jelas.”
+- Every upload button (“Ganti foto”, “Ganti logo”, “Ganti foto besar”, “Ganti QRIS”) opens the photo editor in §5.14. Rotate, zoom, and pan happen before the request.
+- Slot helpers keep the shape hint and add “Foto otomatis dikecilkan.” A 4:3 photo dropped into the logo slot is cropped to 1:1, not rejected.
+- A phone photo up to 40 MB opens fine; the device downsizes it. Larger files get “Foto terlalu besar untuk dibuka. Pilih foto di bawah 40 MB.”
+- A file the browser cannot decode gets “Foto ini belum bisa dibuka. Pakai JPG, PNG, atau WebP.” The old image stays.
 - All controls at least 56 px high.
 
 **All menu status (collapsible)**

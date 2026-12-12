@@ -86,7 +86,7 @@ export function applySecurityHeaders(response, url) {
         "object-src 'none'",
         "frame-ancestors 'none'",
         "form-action 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data: blob:",
         "style-src 'self'",
         "script-src 'self'",
         "font-src 'self'",

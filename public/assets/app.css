@@ -1,6 +1,6 @@
 /* ==========================================================================
    Mie Ayam Bakso Ceker Pak Bonci — Phase 1 styles
-   Street-food modern: light paper, cobalt gerobak blue, chili accents.
+   Street-food modern: warm paper, kunyit-yellow field, ink and chili.
    Mobile-first. 360 px is the target floor.
    ========================================================================== */
 
@@ -25,30 +25,28 @@
 /* --- Tokens --------------------------------------------------------------- */
 
 :root {
-  --paper: #f6f9fc;
-  --paper-2: #eaf2fa;
-  --card: #ffffff;
-  --ink: #0b1b2b;
-  --ink-soft: #24384c;
-  --muted: #5a6b7c;
-  --line: #d9e5f0;
-  --blue: #1565c0;
-  --blue-dark: #0b4a85;
-  --blue-deep: #083a69;
-  --blue-soft: #e8f1fa;
-  --hero-blue: #0a4fb8;
-  --hero-shadow: #041e3c;
+  --paper: #fff8e8;
+  --paper-2: #f7ebd2;
+  --card: #fffdf7;
+  --ink: #171310;
+  --ink-soft: #4a4038;
+  --muted: #6e5e50;
+  --line: #e4d5bc;
+  --brand: #f2b705;
+  --brand-deep: #d99a00;
+  --brand-soft: #fcefcf;
+  --focus: #171310;
   --chili: #c62828;
   --chili-dark: #9e1f1f;
-  --green: #1e7a4a;
-  --green-strong: #155f3a;
-  --green-soft: #e5f4ea;
-  --red-soft: #fbeceb;
+  --green: #1b6a40;
+  --green-strong: #0f4a2d;
+  --green-soft: #e8f3e4;
+  --red-soft: #fbeae4;
   --white: #ffffff;
 
-  --shadow-card: 0 1px 2px rgba(11, 27, 43, 0.04);
+  --shadow-card: 0 1px 2px rgba(23, 19, 16, 0.05);
   --shadow-hard: 4px 4px 0 var(--ink);
-  --shadow-float: 0 18px 48px rgba(8, 58, 105, 0.18);
+  --shadow-float: 0 18px 48px rgba(23, 19, 16, 0.18);
 
   --radius-sm: 8px;
   --radius: 12px;
@@ -136,13 +134,20 @@ h4 {
 }
 
 ::selection {
-  background: var(--blue);
-  color: var(--white);
+  background: var(--brand);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* Dark surfaces need a light ring; chili disappears on ink. */
+.site-footer :focus-visible,
+.cart-bar :focus-visible,
+.toast :focus-visible {
+  outline-color: var(--brand);
 }
 
 .wrap {
@@ -166,7 +171,7 @@ h4 {
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: var(--blue);
+  color: var(--chili);
 }
 
 .skip-link {
@@ -174,8 +179,8 @@ h4 {
   left: 12px;
   top: -80px;
   z-index: 200;
-  background: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--paper);
   padding: 10px 16px;
   border-radius: var(--radius-sm);
   font-weight: 700;
@@ -210,14 +215,14 @@ h4 {
 }
 
 .btn-primary {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .btn-primary:hover {
-  background: var(--blue-dark);
-  border-color: var(--blue-dark);
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
 }
 
 .btn-secondary {
@@ -227,8 +232,9 @@ h4 {
 }
 
 .btn-secondary:hover {
-  border-color: var(--blue);
-  color: var(--blue);
+  border-color: var(--ink);
+  background: var(--brand-soft);
+  color: var(--ink);
 }
 
 .btn-ghost {
@@ -237,7 +243,7 @@ h4 {
 }
 
 .btn-ghost:hover {
-  background: var(--blue-soft);
+  background: var(--brand-soft);
 }
 
 .btn-danger {
@@ -290,7 +296,7 @@ h4 {
   padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--blue);
+  color: var(--chili);
   font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
@@ -359,7 +365,7 @@ h4 {
   justify-content: center;
   gap: 9px;
   padding: 9px 20px;
-  background: var(--blue-soft);
+  background: var(--brand-soft);
   border-bottom: 1px solid var(--line);
   text-align: center;
 }
@@ -377,8 +383,8 @@ h4 {
   height: 20px;
   border: 0;
   border-radius: 50%;
-  background: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--brand);
   font-size: 12px;
   font-weight: 700;
   flex: none;
@@ -418,8 +424,8 @@ h4 {
   height: 36px;
   border: 0;
   border-radius: 8px;
-  background: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--brand);
   font-family: var(--font-display);
   font-size: 12px;
   letter-spacing: -0.04em;
@@ -427,7 +433,7 @@ h4 {
 }
 
 .brand-mark.has-image {
-  background: var(--white);
+  background: var(--card);
   border: 1px solid var(--line);
   padding: 2px;
 }
@@ -469,7 +475,7 @@ h4 {
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--hero-blue);
+  background: var(--brand);
   border-top: 3px solid var(--chili);
   border-bottom: 3px solid var(--ink);
 }
@@ -494,7 +500,7 @@ h4 {
   line-height: 1.03;
   letter-spacing: -0.025em;
   max-width: 19ch;
-  color: var(--white);
+  color: var(--ink);
 }
 
 /* Narrow phones: keep the six-word warung name on three lines instead of
@@ -507,7 +513,7 @@ h4 {
 
 .hero-sub {
   max-width: 44ch;
-  color: #d7e5fa;
+  color: var(--ink-soft);
   font-size: 15px;
   line-height: 1.6;
   text-wrap: pretty;
@@ -527,7 +533,7 @@ h4 {
   margin-top: 18px;
   font-size: 12px;
   font-weight: 600;
-  color: #d7e5fa;
+  color: var(--ink-soft);
 }
 
 .hero-status::before {
@@ -540,56 +546,56 @@ h4 {
 }
 
 .hero-status.is-open {
-  color: #8fe7b4;
+  color: var(--green-strong);
 }
 
 .hero-status.is-closed {
-  color: #ffc9c4;
+  color: #7e1717;
 }
 
 .hero .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .hero .eyebrow::before {
   content: '';
   width: 28px;
   height: 2px;
-  background: var(--white);
+  background: var(--ink);
   flex: none;
 }
 
-/* Buttons sit on the blue field, so they invert: white fill, blue label. */
+/* Buttons sit on the yellow field, so they go ink-first: dark fill, cream label. */
 .hero .btn-primary {
-  background: var(--white);
-  border-color: var(--white);
-  color: var(--blue-deep);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 
 .hero .btn-primary:hover {
-  background: #e6efff;
-  border-color: #e6efff;
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
 }
 
 .hero .btn-secondary {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.55);
-  color: var(--white);
+  border-color: rgba(23, 19, 16, 0.55);
+  color: var(--ink);
 }
 
 .hero .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: var(--white);
-  color: var(--white);
+  background: rgba(23, 19, 16, 0.08);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .hero .btn-secondary.is-disabled {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.28);
-  color: #b9cdea;
+  background: rgba(23, 19, 16, 0.08);
+  border-color: rgba(23, 19, 16, 0.28);
+  color: #6b5b4a;
 }
 
 .hero-visual {
@@ -603,7 +609,7 @@ h4 {
   border: 5px solid var(--ink);
   border-radius: 16px;
   background: var(--card);
-  box-shadow: 8px 8px 0 var(--hero-shadow);
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
 .hero-sticker {
@@ -636,13 +642,13 @@ h4 {
   margin-top: 18px;
   font-size: 12px;
   line-height: 1.4;
-  color: #c9dcf6;
+  color: var(--ink-soft);
 }
 
 @media (min-width: 900px) {
   .hero-frame {
     border-width: 6px;
-    box-shadow: 12px 12px 0 var(--hero-shadow);
+    box-shadow: 12px 12px 0 var(--ink);
   }
 
   .hero-frame img {
@@ -759,7 +765,7 @@ h4 {
   width: 18px;
   height: 18px;
   border: 2px solid var(--line);
-  border-top-color: var(--blue);
+  border-top-color: var(--ink);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
 }
@@ -962,9 +968,9 @@ h4 {
 }
 
 .badge-addon {
-  border-color: var(--blue-soft);
-  background: transparent;
-  color: var(--blue);
+  border-color: var(--brand-deep);
+  background: var(--brand-soft);
+  color: var(--ink-soft);
 }
 
 .menu-card.is-soldout {
@@ -1034,8 +1040,8 @@ h4 {
   height: 24px;
   border: 0;
   border-radius: 50%;
-  background: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--brand);
   font-weight: 700;
   font-size: 12px;
 }
@@ -1056,7 +1062,7 @@ h4 {
 
 .site-footer {
   padding: 36px 0 calc(100px + env(safe-area-inset-bottom));
-  background: var(--blue-deep);
+  background: var(--ink);
   color: var(--paper);
 }
 
@@ -1074,7 +1080,7 @@ h4 {
 .footer-note {
   margin-top: 4px;
   font-size: 13px;
-  color: rgba(244, 248, 252, 0.72);
+  color: rgba(255, 248, 232, 0.72);
 }
 
 .footer-links {
@@ -1104,11 +1110,11 @@ h4 {
   width: calc(100% - 24px);
   margin: 0 12px;
   padding: 8px 8px 8px 16px;
-  border: 1px solid var(--blue-deep);
+  border: 1px solid var(--ink);
   border-radius: 12px;
-  background: var(--blue-deep);
-  color: var(--white);
-  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.24);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 12px 30px rgba(23, 19, 16, 0.28);
   text-align: left;
 }
 
@@ -1122,11 +1128,11 @@ h4 {
 
 .cart-bar-info strong {
   font-size: 15px;
-  color: var(--white);
+  color: var(--paper);
 }
 
 #cart-bar-total {
-  color: var(--white);
+  color: var(--brand);
   font-size: 15px;
   font-weight: 800;
 }
@@ -1134,10 +1140,10 @@ h4 {
 .cart-bar-cta {
   flex: none;
   padding: 10px 14px;
-  border: 1px solid var(--white);
+  border: 1px solid var(--brand);
   border-radius: 8px;
-  background: var(--white);
-  color: var(--blue-deep);
+  background: var(--brand);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -1163,7 +1169,7 @@ h4 {
   background: var(--card);
   color: var(--ink);
   overflow: hidden;
-  box-shadow: 0 -18px 48px rgba(8, 58, 105, 0.18);
+  box-shadow: 0 -18px 48px rgba(23, 19, 16, 0.22);
 }
 
 .drawer:focus {
@@ -1171,7 +1177,7 @@ h4 {
 }
 
 .drawer::backdrop {
-  background: rgba(14, 27, 42, 0.55);
+  background: rgba(23, 19, 16, 0.55);
 }
 
 .drawer[open] {
@@ -1351,7 +1357,7 @@ h4 {
 .check-row input {
   width: 20px;
   height: 20px;
-  accent-color: var(--blue);
+  accent-color: var(--ink);
   flex: none;
 }
 
@@ -1466,7 +1472,7 @@ h4 {
 }
 
 .input:focus {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 
@@ -1533,7 +1539,7 @@ h4 {
   width: 20px;
   height: 20px;
   margin: 2px 0 0;
-  accent-color: var(--blue);
+  accent-color: var(--ink);
   flex: none;
 }
 
@@ -1551,12 +1557,12 @@ h4 {
 }
 
 .type-card:has(input:checked) {
-  border-color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--ink);
+  background: var(--brand-soft);
 }
 
 .type-card:has(input:focus-visible) {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -1697,11 +1703,11 @@ h4 {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--blue-deep);
+  border: 1px solid var(--ink);
   border-radius: 10px;
-  background: var(--blue-deep);
-  color: var(--white);
-  box-shadow: 0 12px 30px rgba(8, 58, 105, 0.24);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 12px 30px rgba(23, 19, 16, 0.28);
   pointer-events: auto;
   animation: toast-in 180ms ease-out;
 }
@@ -1728,7 +1734,7 @@ h4 {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--white);
+  color: var(--brand);
   font-size: 13px;
   font-weight: 800;
   text-decoration: underline;
@@ -1845,9 +1851,9 @@ h4 {
 .warning-banner {
   margin-bottom: 16px;
   padding: 14px;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--brand-deep);
   border-radius: 10px;
-  background: var(--blue-soft);
+  background: var(--brand-soft);
 }
 
 .warning-banner strong {
@@ -2039,7 +2045,7 @@ h4 {
   border: 0;
   border-radius: 50%;
   background: var(--card);
-  box-shadow: 0 1px 2px rgba(11, 27, 43, 0.2);
+  box-shadow: 0 1px 2px rgba(23, 19, 16, 0.2);
   transition: transform 160ms var(--ease);
 }
 
@@ -2156,7 +2162,7 @@ h4 {
   width: 24px;
   height: 24px;
   flex: none;
-  accent-color: var(--blue);
+  accent-color: var(--ink);
 }
 
 .editor-link-opt {
@@ -2226,7 +2232,7 @@ h4 {
   height: 105px;
   padding: 8px;
   object-fit: contain;
-  background: var(--white);
+  background: var(--card);
 }
 
 @media (max-width: 480px) {
@@ -2311,7 +2317,7 @@ h4 {
 }
 
 .modal::backdrop {
-  background: rgba(8, 58, 105, 0.45);
+  background: rgba(23, 19, 16, 0.5);
 }
 
 .modal-card {
@@ -2371,12 +2377,12 @@ h4 {
 }
 
 .chip:has(input:checked) {
-  background: var(--blue);
-  color: var(--white);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .chip:has(input:focus-visible) {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -2619,10 +2625,10 @@ h4 {
   display: inline-block;
   margin-bottom: 6px;
   padding: 3px 9px;
-  border: 1px solid var(--blue);
+  border: 1px solid var(--brand-deep);
   border-radius: 999px;
-  background: var(--blue-soft);
-  color: var(--blue-dark);
+  background: var(--brand-soft);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 700;
 }
@@ -2863,7 +2869,7 @@ h4 {
     border: 0;
     border-left: 1px solid var(--line);
     border-radius: 0;
-    box-shadow: -18px 0 48px rgba(8, 58, 105, 0.16);
+    box-shadow: -18px 0 48px rgba(23, 19, 16, 0.18);
   }
 
   .drawer[open] {

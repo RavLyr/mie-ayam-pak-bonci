@@ -553,6 +553,14 @@ h4 {
   color: #7e1717;
 }
 
+.hero-reopen {
+  margin: 6px 0 0;
+  padding-left: 15px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .hero .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -699,6 +707,12 @@ h4 {
 .closure-card .btn {
   margin-top: 10px;
   background: var(--card);
+}
+
+.closure-card p.closure-reopen {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 /* --- Menu ----------------------------------------------------------------- */

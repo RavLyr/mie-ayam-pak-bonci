@@ -342,7 +342,9 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - H1: “Mie Ayam Bakso dan Ceker Pak Bonci”, in display type. The warung name is the headline; the header only carries “Pak Bonci”.
 - Subcopy: “Selamat datang di warung Pak Bonci. Dari sini kamu bisa pesan mie ayam. Cek stok dulu, pilih menu, lalu kirim ke WhatsApp warung.”
 - CTAs: primary “Lihat menu”, secondary “Tanya warung”.
-- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis · Diperbarui 5 menit lalu”. The dot follows the status color.
+- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis”. The dot follows the status color.
+- Reopen line under the status when closed and an estimate exists: “Buka lagi: Sabtu, 10.00”, 13 px bold ink, indented to align with the status text.
+- The last update time sits in the closure panel so the hero stays focused on the reason and the reopen time.
 - Visual: 4/3 photo, 5 px ink frame on mobile and 6 px from 900 px, 16 px radius, `8px 8px 0` offset shadow on mobile and `12px 12px 0` from 900 px. Caption “Gerobak di Singosari, Semarang.” in `--ink-soft`. If no photo, the bowl illustration.
 - Sticker: “Sejak 1980”, chili fill, 2 px ink border, 8 px radius, display type, rotated -3°, `4px 4px 0` ink shadow, sitting on the photo's bottom-right corner. Exactly one sticker on the page.
 - No prices in the hero.
@@ -351,10 +353,9 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 
 - `--red-soft` card under the hero, 2 px ink border, 12 px radius, hard ink shadow. The red fill carries the warning; the outline carries the poster.
 - Title: “Warung sedang tutup”.
-- Reason: “Bahan habis” / “Istirahat” / “Acara keluarga” / custom. Omit when no reason is set.
-- Note if present.
-- Reopen estimate: “Perkiraan buka: besok pagi, sekitar jam 10”.
-- Last update: “Diperbarui 20 menit lalu”.
+- Reason: the operator's note when the chip was “Lainnya”; otherwise the chip label, plus the note when present. Never print “Lainnya” to customers.
+- Reopen estimate: “Buka lagi: Sabtu, 10.00”, 14 px bold ink.
+- Last update: “Diperbarui 20 menit lalu”, muted.
 - Button: “Tanya warung”.
 
 **Menu section**
@@ -707,7 +708,7 @@ If the hero photo or a menu photo is missing or fails to load, the fallback illu
 - [ ] 360 px viewport: no horizontal scroll, no clipped text, cart bar above safe area.
 - [ ] 390 px and 430 px viewports: hero and cards look intentional.
 - [ ] 1280 px desktop: hero split, menu grid, cart drawer right panel.
-- [ ] Closed state: menu visible, add buttons say “Tutup”, closure panel readable.
+- [ ] Closed state: menu visible, add buttons say “Tutup”, closure panel shows the human reason and “Buka lagi”.
 - [ ] All-sold-out state: banner and blocked checkout.
 - [ ] Sold-out card: one “Habis” label on the disabled button, no second badge, no color-only signal.
 - [ ] Photo card: 96 px thumb on mobile, no overflow at 360 px.

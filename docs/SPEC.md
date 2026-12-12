@@ -228,13 +228,14 @@ Shape of `menu.json`:
   - Menu and prices remain visible.
   - “Tambah” buttons are disabled.
   - Checkout is blocked.
-  - Closure reason, note, and reopen estimate are shown.
+  - The human reason is shown in the hero status line and the closure panel: the note when the reason is `Lainnya`, otherwise the reason label plus the note when present. The raw `Lainnya` label is never shown to customers on its own.
+  - The reopen estimate is shown as “Buka lagi: …” under the hero status line and in the closure panel.
   - A “Tanya warung” WhatsApp link is available.
 - When open but all items are unavailable:
   - Show “Semua menu habis”.
   - Disable checkout.
   - Keep the warung open; the operator may close it manually.
-- Status timestamp is shown as “Diperbarui X lalu”. There is no stale-status warning threshold; the timestamp is the warning.
+- Status timestamp is shown as “Diperbarui X lalu”. There is no stale-status warning threshold; the timestamp is the warning. While closed, the timestamp lives in the closure panel and the hero keeps the reason and reopen estimate.
 - Initial seeded state: the warung starts closed with no closure reason, note, or estimate. The customer page shows the generic “Warung sedang tutup” panel without a reason. The operator's first “Buka warung” starts normal operation.
 
 ## 8. Customer experience
@@ -423,8 +424,8 @@ A collapsible “Lihat status semua menu” section lists every item with Tersed
 ### 9.3 Close dialog
 
 - Reason chips: Bahan habis, Istirahat, Acara keluarga, Lainnya.
-- Note: optional, max 120 chars; required if Lainnya.
-- Reopen estimate: optional, max 60 chars.
+- Note: optional, max 120 chars; required if Lainnya, and shown to customers as the closure reason.
+- Reopen estimate: optional, max 60 chars; shown as “Buka lagi: …” while closed.
 - Confirm button: “Tutup warung”.
 - Cancel returns without changes.
 
@@ -868,6 +869,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 23. Hiding an item removes it from the public menu; deleting it removes the row, its links, and its R2 object so a later sync cannot resurrect it.
 24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
 25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.
+26. When closed, the customer page shows the human reason (the note when the reason is `Lainnya`), the reopen estimate when set, and the last update time; the raw `Lainnya` label is never shown by itself.
 
 ## 16. Phase plan
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mie Ayam Bakso Ceker Pak Bonci</title>
-  <meta name="description" content="Cek status warung dan stok menu, lalu pesan mie ayam lewat WhatsApp. Ambil sendiri atau pakai kurir.">
+  <meta name="description" content="Cek status warung dan stok menu, pesan mie ayam, bayar QRIS, lalu ambil di warung. Pesanan dikirim lewat WhatsApp.">
   <meta name="theme-color" content="#fff8e8">
   <link rel="icon" href="/favicon">
   <link rel="stylesheet" href="/assets/app.css">
@@ -78,7 +78,7 @@
           <p class="eyebrow">MENU HARI INI</p>
           <h2>Pilih mie dan pelengkapnya.</h2>
         </div>
-        <p class="section-note">Harga belum termasuk ongkir. Total akhir dan cara bayar dikonfirmasi warung lewat WhatsApp.</p>
+        <p class="section-note">Harga per porsi. Total akhir dikonfirmasi warung lewat WhatsApp.</p>
       </div>
 
       <div id="menu-status" class="menu-status" hidden></div>
@@ -96,14 +96,14 @@
     <section class="wrap how-to">
       <div class="how-to-card">
         <p class="eyebrow">CARA PESAN</p>
-        <h2>Pesan dari HP, ambil atau tunggu kurir.</h2>
+        <h2>Pesan dari HP, bayar, lalu ambil di warung.</h2>
         <ol class="steps">
           <li><strong>Pilih menu dan jumlahnya.</strong> Bisa tanpa sayur, bisa tambah bakso.</li>
-          <li><strong>Isi nama, pilih tipe pesanan.</strong> Ambil sendiri atau kurir instan.</li>
-          <li><strong>Kirim pesanan lewat WhatsApp.</strong> Warung balas total akhir dan konfirmasi stok.</li>
-          <li><strong>Bayar tunai, QRIS, atau transfer.</strong> Setelah itu ambil di warung atau tunggu kurir.</li>
+          <li><strong>Isi nama.</strong> Sebut nama itu waktu ambil pesanan.</li>
+          <li><strong>Bayar QRIS.</strong> Simpan bukti bayarnya, lalu lampirkan di WhatsApp bersama pesanan.</li>
+          <li><strong>Ambil di warung.</strong> Warung balas kalau pesanan sudah siap.</li>
         </ol>
-        <p class="how-to-note">Kurir kamu pesan sendiri setelah total dikonfirmasi. Mau makan di tempat? Datang langsung, pesan di warung.</p>
+        <p class="how-to-note">Mau makan di tempat atau bayar tunai? Datang langsung ke warung, pesan di sana.</p>
       </div>
     </section>
   </main>
@@ -160,28 +160,17 @@
           <p id="name-help" class="field-help">Boleh nama panggilan, 2–20 karakter. Tanpa angka.</p>
           <p id="name-error" class="field-error" role="alert"></p>
 
-          <fieldset class="type-field">
-            <legend>Tipe pesanan</legend>
-            <label class="type-card">
-              <input type="radio" name="type" value="pickup">
-              <span>
-                <strong>Ambil sendiri</strong>
-                <small>Datang ke warung, bayar di tempat.</small>
-              </span>
-            </label>
-            <label class="type-card">
-              <input type="radio" name="type" value="courier">
-              <span>
-                <strong>Kurir instan</strong>
-                <small>Kamu pesan GoSend/GrabExpress/Maxim setelah total dikonfirmasi.</small>
-              </span>
-            </label>
-          </fieldset>
+          <div class="pickup-card">
+            <strong>Pick up di warung</strong>
+            <small>Sebut nama kamu waktu ambil pesanan.</small>
+            <p id="pickup-address" class="pickup-address" hidden></p>
+            <a id="pickup-maps" class="pickup-maps" href="#" target="_blank" rel="noopener" hidden>Buka Google Maps</a>
+          </div>
 
           <label class="field-label" for="order-note">Catatan pesanan</label>
           <textarea id="order-note" name="note" class="input textarea" maxlength="120" rows="2" aria-describedby="note-help note-count"></textarea>
           <div class="field-meta">
-            <span id="note-help" class="field-help">Opsional. Contoh: jemput jam 7 malam. Jangan tulis alamat atau nomor HP di sini.</span>
+            <span id="note-help" class="field-help">Opsional. Contoh: ambil jam 7 malam. Jangan tulis alamat atau nomor HP di sini.</span>
             <span id="note-count" class="counter">0/120</span>
           </div>
 
@@ -191,25 +180,59 @@
             <span>Perkiraan total</span>
             <strong id="checkout-summary">0 item · Rp0</strong>
           </div>
-          <p class="payment-note">Bayar setelah warung balas total akhir. Kalau pakai kurir, bayar dulu baru pesan kurirnya.</p>
-          <button id="checkout-submit" class="btn btn-primary btn-lg btn-block" type="submit">Kirim lewat WhatsApp</button>
-          <p class="small-print">Pesanan belum masuk sampai kamu menekan Kirim di WhatsApp.</p>
+          <p class="payment-note">Lanjut ke pembayaran QRIS. Bukti bayar kamu lampirkan sendiri di WhatsApp.</p>
+          <button id="checkout-submit" class="btn btn-primary btn-lg btn-block" type="submit">Lanjut bayar</button>
         </form>
       </div>
 
       <div id="cart-step-3" hidden>
+        <button id="pay-back" class="link-button" type="button">← Kembali ke nama</button>
+
+        <h3 id="pay-title" class="pay-title" tabindex="-1">Bayar pakai QRIS</h3>
+        <p id="pay-lead" class="muted pay-lead">Pindai QRIS di bawah, bayar sesuai total, lalu simpan bukti bayarnya.</p>
+
+        <div class="pay-total">
+          <span>Yang dibayar</span>
+          <strong id="pay-total">Rp0</strong>
+        </div>
+
+        <div class="drawer-qris">
+          <img id="drawer-qris-image" alt="QRIS warung Pak Bonci" width="600" height="600" hidden>
+          <div id="drawer-qris-missing" class="qris-missing" hidden>
+            <strong>QRIS belum tersedia</strong>
+            <p>Warung kirim QRIS lewat WhatsApp.</p>
+          </div>
+        </div>
+        <a id="drawer-qris-save" class="btn btn-ghost btn-sm btn-block" href="#" download="qris-pak-bonci.png" hidden>Simpan gambar QRIS</a>
+
+        <div id="pay-alert" class="alert" hidden></div>
+
+        <button id="pay-submit" class="btn btn-primary btn-lg btn-block" type="button" disabled>Tunggu 5 detik</button>
+        <p id="pay-unlock-note" class="visually-hidden" role="status" aria-live="polite"></p>
+        <p class="small-print">Sudah bayar? Lanjut untuk buka WhatsApp, lalu lampirkan bukti bayarnya di chat itu.</p>
+      </div>
+
+      <div id="cart-step-4" hidden>
         <div class="confirm-head">
-          <span class="confirm-icon" aria-hidden="true">✓</span>
-          <h3>Pesanan siap dikirim</h3>
-          <p class="muted">Cek pesan, lalu kirim ke WhatsApp warung.</p>
+          <h3>Lanjut di WhatsApp</h3>
+          <p class="muted">Balasan warung masuk di chat itu. Kode di bawah dipakai warung untuk mengenali pesananmu.</p>
         </div>
         <div id="confirm-code" class="confirm-code" tabindex="-1">#----</div>
-        <pre id="message-preview" class="message-preview"></pre>
-        <p class="confirm-note">Pesanan belum masuk ke warung sampai kamu menekan Kirim di WhatsApp.</p>
-        <a id="open-wa" class="btn btn-primary btn-lg btn-block" href="#" target="_blank" rel="noopener">Buka WhatsApp</a>
-        <button id="copy-message" class="btn btn-secondary btn-md btn-block" type="button">Salin pesan</button>
-        <p id="wa-hint" class="small-print">Kalau WhatsApp tidak terbuka, salin pesan dan kirim manual.</p>
-        <a id="ticket-link" class="btn btn-ghost btn-md btn-block" href="/tiket">Lihat tiket</a>
+
+        <p id="wa-hint" class="confirm-note">Pesanan belum masuk ke warung sampai kamu tekan Kirim. Lampirkan bukti bayarnya di WhatsApp.</p>
+
+        <a id="open-wa" class="btn btn-primary btn-lg btn-block" href="#" target="_blank" rel="noopener">Kirim ke WhatsApp</a>
+
+        <div class="confirm-links">
+          <button id="copy-message" class="link-button" type="button">Salin pesan</button>
+          <a id="ticket-link" class="link-button" href="/tiket">Lihat tiket</a>
+        </div>
+
+        <details class="confirm-details">
+          <summary>Lihat isi pesan</summary>
+          <pre id="message-preview" class="message-preview"></pre>
+        </details>
+
         <button id="order-again" class="link-button" type="button">Pesan lagi</button>
       </div>
     </div>

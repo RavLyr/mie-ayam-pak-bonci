@@ -87,7 +87,7 @@ Public configuration has two layers. The **address and WhatsApp number** are nor
 |---|---|---|
 | `STALL_NAME` | `Mie Ayam Bakso Ceker Pak Bonci` | Display name. |
 | `WA_NUMBER` | `[WA_NUMBER]` | Fallback number, digits only, country code, no `+`. |
-| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Fallback pickup address for couriers. |
+| `STALL_ADDRESS` | `[STALL_ADDRESS]` | Fallback pickup address shown in checkout and on the ticket. |
 | `MAPS_URL` | `[MAPS_URL]` | Google Maps pin link. |
 
 Set them in `wrangler.jsonc` under `vars` (shown above). They are public by design and are served by `/api/v1/menu`; they are not secrets.
@@ -101,8 +101,8 @@ Precedence for the address and number:
 If a value is missing, the app degrades gracefully:
 
 - No WhatsApp number: “Buka WhatsApp” is disabled, copy still works, `/kelola` shows a setup warning.
-- No address / `MAPS_URL`: the footer line is hidden and the courier card shows “Alamat belum diatur”; copy/maps disabled.
-- No QRIS image: `/bayar` shows a placeholder and a WhatsApp link.
+- No address / `MAPS_URL`: the footer line is hidden, the checkout pickup card shows only the label, and the ticket hides the pickup card.
+- No QRIS image: the checkout payment step and `/bayar` explain that the warung sends the QRIS in WhatsApp, and the order can still be sent.
 
 ### 2.5 Sync the menu
 
@@ -166,13 +166,21 @@ Until a logo is uploaded, the app uses `public/assets/favicon.svg` and the `PB` 
 
 Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real QRIS image (JPEG/PNG/WebP, at least 600×600, high contrast). The editor keeps the whole image, caps the longest side at 1000 px, and re-encodes to PNG so the code stays crisp; do not zoom or pan into the white border around the QR. It is stored in R2 as `qris-<version>.<ext>`, its path is saved in `settings.qris_url`, and the payment page uses it without a redeploy. The image never enters git. As a fallback you can still drop a file at `public/assets/qris.png` and redeploy; never commit a real QRIS image to a public repository.
 
-### 2.11 Add the hero photo
+### 2.11 Payment proof on the customer phone
+
+The screenshot never reaches the app. There is no file input on the payment step; the customer takes the screenshot with their own phone, opens the warung's WhatsApp chat from the confirmation step, presses Send, and attaches the image there. Nothing appears in R2, D1, or the Worker logs, and nothing needs cleaning up.
+
+The 5 second countdown on the payment step only paces the flow. It does not check anything.
+
+If a customer says the proof did not arrive, the message itself almost certainly did. Ask them to open the same chat and attach the image, or to send it again from their gallery. There is no server-side record to look up, by design.
+
+### 2.12 Add the hero photo
 
 Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP; the editor crops to 4:3 at 1600×1200 and compresses on the device). It is stored in R2 as `hero-<version>.<ext>`, its path is saved in `settings.hero_url`, and the customer page uses it; no redeploy or menu sync is needed. If no upload exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
 
 The current static `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo (1600×1200 or 1200×1500, warm natural light, under 300 KB) before production launch.
 
-### 2.12 Menu item photos
+### 2.13 Menu item photos
 
 Each item may have a preview photo. The path is `imageUrl` in the public API: `/media/menu/<item-id>-<version>.ext` for photos uploaded in `/kelola` (R2), or a static fallback path under `/assets/menu/` seeded from `menu.json`. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
 
@@ -279,7 +287,7 @@ Rules:
 }
 ```
 
-If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.12).
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.13).
 
 ## 5. Admin PIN
 
@@ -348,9 +356,9 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Menu is empty | Run `npm run menu:sync:remote`; check `menu_items.is_active`. |
 | Status does not update | Check `/api/v1/menu` response; check D1 `store_status`; check `updated_at`. |
 | “Buka WhatsApp” disabled | No saved number in `/kelola` → **Kontak warung**, and `WA_NUMBER` is missing or still a placeholder; check `/api/v1/menu` → `config.waConfigured`. |
-| Courier address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
+| Pickup address missing | No saved address in `/kelola`, and `STALL_ADDRESS` / `MAPS_URL` missing; check `config`. |
 | Saved contacts do not appear | Check `settings` for `stall_address` / `wa_number`; an empty stored value intentionally clears the field. |
-| QRIS page shows placeholder | No `qris_url` setting and no `public/assets/qris.png`; upload in `/kelola` (§2.10). |
+| QRIS missing in checkout or `/bayar` | No `qris_url` setting; upload in `/kelola` (§2.10). Checkout still works, it just tells the customer to ask for the QRIS. |
 | Cannot log in | PIN wrong, or IP locked for 15 minutes; check `login_attempts`. |
 | Session expires immediately | Cookie `Secure` on HTTP localhost; use `wrangler dev` or HTTPS. |
 | Admin changes do not persist | D1 write failed; check Worker logs and D1 binding. |

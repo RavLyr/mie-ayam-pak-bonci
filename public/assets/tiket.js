@@ -48,7 +48,7 @@ function render(order) {
   document.getElementById('ticket-code').textContent = `#${order.code}`;
   document.getElementById('ticket-name').textContent = order.name || '';
   document.getElementById('ticket-meta').textContent = [
-    order.typeLabel || (order.type === 'courier' ? 'Kurir instan' : 'Ambil sendiri'),
+    order.typeLabel || 'Pick up di warung',
     formatDateTime(order.createdAt)
   ]
     .filter(Boolean)
@@ -65,7 +65,7 @@ function render(order) {
     orderNote.hidden = true;
   }
 
-  renderCourier(order, config);
+  renderPickup(order, config);
   wireActions(order, config);
 }
 
@@ -99,23 +99,25 @@ function renderLines(order) {
   }
 }
 
-function renderCourier(order, config) {
-  const card = document.getElementById('ticket-courier');
-  if (order.type !== 'courier') {
+function renderPickup(order, config) {
+  const card = document.getElementById('ticket-pickup');
+  const address = document.getElementById('ticket-address');
+  const copy = document.getElementById('copy-address');
+  const maps = document.getElementById('ticket-maps');
+  if (!card) return;
+
+  if (!config.stallAddressConfigured && !config.mapsConfigured) {
     card.hidden = true;
     return;
   }
 
   card.hidden = false;
-  const address = document.getElementById('ticket-address');
-  const copy = document.getElementById('copy-address');
-  const maps = document.getElementById('ticket-maps');
 
   if (config.stallAddressConfigured) {
     address.textContent = config.stallAddress;
     copy.hidden = false;
   } else {
-    address.textContent = 'Alamat belum diatur.';
+    address.textContent = 'Alamat belum diatur. Tanya warung lewat WhatsApp.';
     copy.hidden = true;
   }
 

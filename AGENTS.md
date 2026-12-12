@@ -49,18 +49,21 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 ### Product
 
 - Dine-in is walk-in only. Do not add dine-in checkout, table numbers, or dine-in orders to the cart.
-- Online checkout supports pickup and customer-arranged courier only.
+- Online checkout supports pickup only. Everyone picks up at the warung and gives their name. Do not add courier ordering or ongkir.
 - WhatsApp is the order record. Do not add an `orders` table, order status lifecycle, reservations, or payment state.
-- Courier orders are prepaid by transfer/QRIS before the customer books the courier. Do not add cash-on-delivery for couriers.
-- Payment is cash, static QRIS, or manual transfer. No payment gateway, no webhook, no reconciliation.
+- Online checkout is prepaid by static QRIS. The customer sends the order with a `wa.me` link and then attaches the payment screenshot in the same WhatsApp chat. Cash and dine-in are walk-in only, never a checkout option.
+- Payment is static QRIS and nothing else online. No payment gateway, no webhook, no reconciliation, no proof storage.
+- The app never reads, decodes, encodes, or uploads the payment screenshot. Do not reintroduce a file input, a canvas re-encode, a share-sheet call, an upload route, an R2 object, or a D1 column for it.
+- The payment step holds the next action for 5 seconds (ADR-0014). It is pacing, not verification. Do not turn it into a payment check.
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
 - Opening the warung resets all stock to available. Closing does not reset stock. Do not add automatic open/close schedules.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
 - `/kelola` edits item content (name, description, price, category) and item visibility, uploads photos to R2 (`MEDIA` bucket, served from `/media/*`), and edits the pickup address and WhatsApp number stored in D1 `settings` (ADR-0011). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
+- The payment screenshot lives only on the customer's phone. The app has no code path that touches the file.
 
 ### Privacy and security
 
-- Never collect customer phone numbers, street addresses, bank accounts, or full names. Checkout asks for a nickname, order type, and notes only.
+- Never collect customer phone numbers, street addresses, bank accounts, or full names. Checkout asks for a nickname and notes only.
 - Do not log request bodies containing customer names or notes. Log status codes and error codes, not PII.
 - Use `[WA_NUMBER]`, `[STALL_ADDRESS]`, `[MAPS_URL]` in docs and examples. Real values belong in deployment config, never in committed docs.
 - Admin PIN: 6 digits, hashed with PBKDF2 + per-install salt. Session cookie: HttpOnly, SameSite=Lax, Secure on HTTPS, 7 days, path `/api/v1/admin`.

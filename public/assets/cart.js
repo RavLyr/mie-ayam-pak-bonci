@@ -27,6 +27,17 @@ let currentStep = 1;
 let lastFocused = null;
 let lastMessage = '';
 let submitting = false;
+let pendingForm = null;
+let orderDone = false;
+let qrisSrc = null;
+
+// The payment step holds the next action for a few seconds so the customer
+// reads the QRIS and the amount before moving on. It paces the flow; it does
+// not verify anything. The app never sees the proof image.
+const PAY_LOCK_SECONDS = 5;
+let payLocked = true;
+let payRemaining = PAY_LOCK_SECONDS;
+let payTimer = null;
 
 function newUid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -153,6 +164,7 @@ export function initCart() {
 
   drawer.addEventListener('close', () => {
     document.body.classList.remove('drawer-open');
+    stopPayTimer();
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
   });
 
@@ -173,7 +185,12 @@ export function initCart() {
     currentStep = 1;
     render();
   });
-  document.getElementById('checkout-form')?.addEventListener('submit', sendOrder);
+  document.getElementById('checkout-form')?.addEventListener('submit', startPayment);
+  document.getElementById('pay-back')?.addEventListener('click', () => {
+    currentStep = 2;
+    render();
+  });
+  document.getElementById('pay-submit')?.addEventListener('click', finishOrder);
   document.getElementById('order-note')?.addEventListener('input', (event) => {
     const count = document.getElementById('note-count');
     if (count) count.textContent = `${event.target.value.length}/120`;
@@ -181,6 +198,8 @@ export function initCart() {
   document.getElementById('order-again')?.addEventListener('click', () => {
     closeCart();
     currentStep = 1;
+    orderDone = false;
+    resetPayLock();
     window.scrollTo({ top: document.getElementById('menu')?.offsetTop || 0, behavior: 'smooth' });
   });
 
@@ -357,6 +376,10 @@ export function addItem(itemId) {
 export function openCart(step = 1) {
   const drawer = document.getElementById('cart-drawer');
   if (!drawer) return;
+  if (step === 1 && orderDone) {
+    orderDone = false;
+    resetPayLock();
+  }
   currentStep = step;
   render();
   if (!drawer.open) {
@@ -366,7 +389,8 @@ export function openCart(step = 1) {
     document.body.classList.add('drawer-open');
   }
   if (step === 2) document.getElementById('name')?.focus();
-  if (step === 3) document.getElementById('confirm-code')?.focus();
+  if (step === 3) document.getElementById('pay-title')?.focus();
+  if (step === 4) document.getElementById('confirm-code')?.focus();
 }
 
 export function closeCart() {
@@ -376,10 +400,12 @@ export function closeCart() {
 
 function render() {
   if (!menu) return;
-  if (cart.length === 0 && currentStep === 2) currentStep = 1;
+  if (cart.length === 0 && (currentStep === 2 || currentStep === 3)) currentStep = 1;
   renderBar();
   renderLines();
   renderSummary();
+  renderPickup();
+  renderPayment();
   showStep(currentStep);
 }
 
@@ -516,19 +542,30 @@ function renderSummary() {
 }
 
 function showStep(step) {
-  for (const number of [1, 2, 3]) {
+  for (const number of [1, 2, 3, 4]) {
     const node = document.getElementById(`cart-step-${number}`);
     if (node) node.hidden = number !== step;
   }
+  // The countdown pauses with the step; it resumes from where it stopped.
+  if (step !== 3) stopPayTimer();
   const title = document.getElementById('drawer-title');
   if (title) {
     title.textContent =
-      step === 1 ? 'Pesananmu' : step === 2 ? 'Lengkapi pesanan' : 'Siap dikirim';
+      step === 1
+        ? 'Pesananmu'
+        : step === 2
+          ? 'Lengkapi pesanan'
+          : step === 3
+            ? 'Bayar dulu'
+            : 'Kirim pesanan';
   }
   if (step === 2) {
     window.setTimeout(() => document.getElementById('name')?.focus(), 30);
   }
   if (step === 3) {
+    window.setTimeout(() => document.getElementById('pay-title')?.focus(), 30);
+  }
+  if (step === 4) {
     window.setTimeout(() => document.getElementById('confirm-code')?.focus(), 30);
   }
 }
@@ -582,12 +619,132 @@ function waLink(message) {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
+function renderPickup() {
+  if (!menu) return;
+  const config = menu.config || {};
+  const address = document.getElementById('pickup-address');
+  const maps = document.getElementById('pickup-maps');
+
+  if (address) {
+    if (config.stallAddressConfigured && config.stallAddress) {
+      address.textContent = config.stallAddress;
+      address.hidden = false;
+    } else {
+      address.hidden = true;
+    }
+  }
+
+  if (maps) {
+    if (config.mapsConfigured && config.mapsUrl) {
+      maps.href = config.mapsUrl;
+      maps.hidden = false;
+    } else {
+      maps.hidden = true;
+    }
+  }
+}
+
+function renderPayment() {
+  if (!menu || currentStep !== 3) return;
+  const total = document.getElementById('pay-total');
+  if (total) total.textContent = Rp(cartTotal());
+  const url = menu.config && menu.config.qrisUrl;
+  renderQris(url);
+  // Without a QRIS there is nothing to wait for: the warung sends it later.
+  if (!url) payLocked = false;
+  startPayLock();
+  syncPayButton();
+}
+
+function renderQris(url) {
+  const image = document.getElementById('drawer-qris-image');
+  const missing = document.getElementById('drawer-qris-missing');
+  const save = document.getElementById('drawer-qris-save');
+  const title = document.getElementById('pay-title');
+  const lead = document.getElementById('pay-lead');
+  if (!image || !missing || !save) return;
+
+  if (title) title.textContent = url ? 'Bayar pakai QRIS' : 'Bayar di warung';
+  if (lead) {
+    lead.textContent = url
+      ? 'Pindai QRIS di bawah, bayar sesuai total, lalu simpan bukti bayarnya.'
+      : 'Pesanan tetap bisa dikirim. Warung membalas dengan QRIS dan total akhirnya.';
+  }
+
+  if (!url) {
+    qrisSrc = null;
+    image.hidden = true;
+    image.removeAttribute('src');
+    save.hidden = true;
+    missing.hidden = false;
+    return;
+  }
+
+  save.href = url;
+  if (qrisSrc === url) return;
+  qrisSrc = url;
+  image.hidden = true;
+  missing.hidden = true;
+  save.hidden = true;
+  image.addEventListener('load', () => {
+    image.hidden = false;
+    save.hidden = false;
+  });
+  image.addEventListener('error', () => {
+    image.hidden = true;
+    save.hidden = true;
+    missing.hidden = false;
+  });
+  image.src = url;
+}
+
+function startPayLock() {
+  if (!payLocked || payTimer !== null) return;
+  if (!(menu && menu.config && menu.config.qrisUrl)) return;
+  payTimer = window.setInterval(() => {
+    payRemaining -= 1;
+    if (payRemaining <= 0) {
+      payRemaining = 0;
+      payLocked = false;
+      stopPayTimer();
+      const note = document.getElementById('pay-unlock-note');
+      if (note) note.textContent = 'Tombol lanjut sudah bisa dipakai.';
+    }
+    syncPayButton();
+  }, 1000);
+}
+
+function stopPayTimer() {
+  if (payTimer !== null) {
+    window.clearInterval(payTimer);
+    payTimer = null;
+  }
+}
+
+function resetPayLock() {
+  stopPayTimer();
+  payLocked = true;
+  payRemaining = PAY_LOCK_SECONDS;
+  const note = document.getElementById('pay-unlock-note');
+  if (note) note.textContent = '';
+  syncPayButton();
+}
+
+function syncPayButton() {
+  const button = document.getElementById('pay-submit');
+  if (!button) return;
+  const waiting = payLocked && Boolean(menu && menu.config && menu.config.qrisUrl);
+  button.disabled = waiting;
+  button.textContent = waiting ? `Tunggu ${payRemaining} detik` : 'Lanjut ke WhatsApp';
+}
+
 function readForm() {
   const nameInput = document.getElementById('name');
+  if (!nameInput) return null;
   const name = nameInput.value.trim();
   const nameError = document.getElementById('name-error');
-  const note = document.getElementById('order-note').value.trim();
-  const typeInput = document.querySelector('input[name="type"]:checked');
+  const noteInput = document.getElementById('order-note');
+  const note = noteInput ? noteInput.value.trim() : '';
 
   nameInput.setAttribute('aria-invalid', 'false');
   if (nameError) nameError.textContent = '';
@@ -598,15 +755,11 @@ function readForm() {
     nameInput.focus();
     return null;
   }
-  if (!typeInput) {
-    showBlock('Pilih tipe pesanan', 'Ambil sendiri atau kurir instan.');
-    return null;
-  }
 
-  return { name, type: typeInput.value, note: note.slice(0, 120) };
+  return { name, note: note.slice(0, 120) };
 }
 
-async function sendOrder(event) {
+async function startPayment(event) {
   event.preventDefault();
   if (submitting) return;
   clearAlert();
@@ -619,137 +772,155 @@ async function sendOrder(event) {
   setBusy(submit, true, 'Mengecek menu…');
 
   try {
-    let fresh;
-    try {
-      fresh = await fetchJson('/api/v1/menu');
-    } catch {
-      showBlock(
-        'Menu gagal dimuat',
-        'Periksa koneksi lalu coba lagi. Pesananmu masih tersimpan.'
-      );
-      return;
-    }
-
-    setMenu(fresh);
-
-    if (!fresh.store.isOpen) {
-      showBlock(
-        'Warung sedang tutup',
-        fresh.store.reopenEstimate
-          ? `Buka lagi: ${fresh.store.reopenEstimate}`
-          : 'Menu tetap bisa dilihat. Coba lagi saat warung buka.',
-        { tanya: true }
-      );
-      return;
-    }
-
-    if (!fresh.meta.openForOrders) {
-      showBlock(
-        'Semua menu habis',
-        'Coba lagi nanti atau tanya warung.',
-        { tanya: true }
-      );
-      return;
-    }
-
-    const unavailable = [];
-    const addonIssues = [];
-    let sayurChanged = false;
-    let addonChanged = false;
-
-    for (const line of cart) {
-      const item = findItem(line.itemId);
-      // Add-on items are never standalone lines; a crafted stored cart must
-      // not turn bakso into its own order line.
-      if (!item || !item.available || item.isAddon) {
-        unavailable.push(item ? item.name : 'Menu yang sudah tidak ada');
-        continue;
-      }
-      if ((line.addons.bakso || 0) > 0 && !isPerBowl(item)) {
-        delete line.addons.bakso;
-        addonChanged = true;
-      }
-      const addon = baksoItem();
-      if ((line.addons.bakso || 0) > 0 && (!addon || !addon.available)) {
-        addonIssues.push(item.name);
-      }
-      if (line.sayur && !sayurAvailable(item)) {
-        line.sayur = false;
-        sayurChanged = true;
-      }
-    }
-
-    if (sayurChanged) {
-      saveCart();
-      render();
-      toast('Sayur habis, jadi porsinya tanpa sayur.');
-    }
-
-    if (addonChanged) {
-      saveCart();
-      render();
-      toast('Bakso hanya bisa ditambah ke mie. Tambahan di menu lain sudah dihapus.');
-    }
-
-    if (unavailable.length || addonIssues.length) {
-      const names = [...unavailable, ...addonIssues.map((name) => `${name} (bakso habis)`)];
-      showBlock(
-        'Ada menu yang baru habis',
-        'Menu yang habis akan dihapus dari keranjang. Cek lagi sebelum kirim.',
-        {
-          names,
-          actionLabel: 'Hapus yang habis',
-          onAction: () => {
-            cart = cart.filter((line) => {
-              const item = findItem(line.itemId);
-              return item && item.available && !item.isAddon;
-            });
-            const addon = baksoItem();
-            for (const line of cart) {
-              if ((line.addons.bakso || 0) > 0 && (!addon || !addon.available)) {
-                delete line.addons.bakso;
-              }
-            }
-            saveCart();
-            render();
-            clearAlert();
-            toast('Menu yang habis sudah dihapus dari keranjang.');
-          }
-        }
-      );
-      return;
-    }
-
-    if (totalUnits() > MAX_UNITS) {
-      showBlock('Pesanan melebihi 20 item', 'Kurangi dulu sebelum kirim.');
-      return;
-    }
-    for (const line of cart) {
-      if (itemQty(line.itemId) > MAX_ITEM) {
-        showBlock('Ada menu yang melebihi 10 porsi', 'Kurangi dulu sebelum kirim.');
-        return;
-      }
-    }
-
-    const ticket = buildTicket(form);
-    lastMessage = buildMessage(ticket);
-    ticket.message = lastMessage;
-    storageSet(TICKET_KEY, ticket, true);
-
-    cart = [];
-    saveCart();
+    if (!(await refreshMenu())) return;
+    pendingForm = form;
     currentStep = 3;
     render();
-    fillConfirmation(ticket);
-    const noteInput = document.getElementById('order-note');
-    const noteCount = document.getElementById('note-count');
-    if (noteInput) noteInput.value = '';
-    if (noteCount) noteCount.textContent = '0/120';
-    document.getElementById('confirm-code')?.focus();
   } finally {
     submitting = false;
     setBusy(submit, false);
   }
+}
+
+async function refreshMenu() {
+  let fresh;
+  try {
+    fresh = await fetchJson('/api/v1/menu');
+  } catch {
+    showBlock(
+      'Menu gagal dimuat',
+      'Periksa koneksi lalu coba lagi. Pesananmu masih tersimpan.'
+    );
+    return false;
+  }
+
+  setMenu(fresh);
+
+  if (!fresh.store.isOpen) {
+    showBlock(
+      'Warung sedang tutup',
+      fresh.store.reopenEstimate
+        ? `Buka lagi: ${fresh.store.reopenEstimate}`
+        : 'Menu tetap bisa dilihat. Coba lagi saat warung buka.',
+      { tanya: true }
+    );
+    return false;
+  }
+
+  if (!fresh.meta.openForOrders) {
+    showBlock(
+      'Semua menu habis',
+      'Coba lagi nanti atau tanya warung.',
+      { tanya: true }
+    );
+    return false;
+  }
+
+  const unavailable = [];
+  const addonIssues = [];
+  let sayurChanged = false;
+  let addonChanged = false;
+
+  for (const line of cart) {
+    const item = findItem(line.itemId);
+    // Add-on items are never standalone lines; a crafted stored cart must
+    // not turn bakso into its own order line.
+    if (!item || !item.available || item.isAddon) {
+      unavailable.push(item ? item.name : 'Menu yang sudah tidak ada');
+      continue;
+    }
+    if ((line.addons.bakso || 0) > 0 && !isPerBowl(item)) {
+      delete line.addons.bakso;
+      addonChanged = true;
+    }
+    const addon = baksoItem();
+    if ((line.addons.bakso || 0) > 0 && (!addon || !addon.available)) {
+      addonIssues.push(item.name);
+    }
+    if (line.sayur && !sayurAvailable(item)) {
+      line.sayur = false;
+      sayurChanged = true;
+    }
+  }
+
+  if (sayurChanged) {
+    saveCart();
+    render();
+    toast('Sayur habis, jadi porsinya tanpa sayur.');
+  }
+
+  if (addonChanged) {
+    saveCart();
+    render();
+    toast('Bakso hanya bisa ditambah ke mie. Tambahan di menu lain sudah dihapus.');
+  }
+
+  if (unavailable.length || addonIssues.length) {
+    const names = [...unavailable, ...addonIssues.map((name) => `${name} (bakso habis)`)];
+    showBlock(
+      'Ada menu yang baru habis',
+      'Menu yang habis akan dihapus dari keranjang. Cek lagi sebelum kirim.',
+      {
+        names,
+        actionLabel: 'Hapus yang habis',
+        onAction: () => {
+          cart = cart.filter((line) => {
+            const item = findItem(line.itemId);
+            return item && item.available && !item.isAddon;
+          });
+          const addon = baksoItem();
+          for (const line of cart) {
+            if ((line.addons.bakso || 0) > 0 && (!addon || !addon.available)) {
+              delete line.addons.bakso;
+            }
+          }
+          saveCart();
+          render();
+          clearAlert();
+          toast('Menu yang habis sudah dihapus dari keranjang.');
+        }
+      }
+    );
+    return false;
+  }
+
+  if (totalUnits() > MAX_UNITS) {
+    showBlock('Pesanan melebihi 20 item', 'Kurangi dulu sebelum kirim.');
+    return false;
+  }
+  for (const line of cart) {
+    if (itemQty(line.itemId) > MAX_ITEM) {
+      showBlock('Ada menu yang melebihi 10 porsi', 'Kurangi dulu sebelum kirim.');
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function finishOrder() {
+  if (submitting || !pendingForm) return;
+  // The button is disabled while the lock runs; this guards a programmatic click.
+  if (payLocked && menu && menu.config && menu.config.qrisUrl) return;
+
+  const ticket = buildTicket(pendingForm);
+  lastMessage = buildMessage(ticket);
+  ticket.message = lastMessage;
+  storageSet(TICKET_KEY, ticket, true);
+  pendingForm = null;
+
+  cart = [];
+  saveCart();
+  orderDone = true;
+  currentStep = 4;
+  render();
+  fillConfirmation(ticket);
+
+  const noteInput = document.getElementById('order-note');
+  const noteCount = document.getElementById('note-count');
+  if (noteInput) noteInput.value = '';
+  if (noteCount) noteCount.textContent = '0/120';
+  document.getElementById('confirm-code')?.focus();
 }
 
 function buildTicket(form) {
@@ -778,9 +949,8 @@ function buildTicket(form) {
   return {
     code: randomCode(),
     name: form.name,
-    type: form.type,
-    typeLabel:
-      form.type === 'courier' ? 'Kurir instan (saya pesan sendiri)' : 'Ambil sendiri',
+    type: 'pickup',
+    typeLabel: 'Pick up di warung',
     orderNote: form.note,
     lines,
     estimatedTotal,
@@ -803,7 +973,7 @@ function buildMessage(ticket) {
   lines.push('');
   lines.push(`Kode: #${ticket.code}`);
   lines.push(`Nama: ${ticket.name}`);
-  lines.push(`Tipe: ${ticket.typeLabel}`);
+  lines.push('Ambil: di warung');
   lines.push('');
   lines.push('Pesanan:');
 
@@ -828,13 +998,9 @@ function buildMessage(ticket) {
 
   lines.push('');
   lines.push(`Perkiraan total: ${Rp(ticket.estimatedTotal)}`);
-  if (ticket.type === 'courier') lines.push('Belum termasuk ongkir.');
   lines.push('');
-  lines.push(
-    ticket.type === 'courier'
-      ? 'Saya akan bayar lewat transfer atau QRIS sebelum memesan kurir. Tolong cek stok dan total akhirnya. Terima kasih.'
-      : 'Saya bayar di warung atau transfer setelah total akhir dikonfirmasi. Tolong cek stok dan total akhirnya. Terima kasih.'
-  );
+  lines.push('Sudah saya bayar lewat QRIS. Bukti bayarnya saya kirim di chat ini.');
+  lines.push('Tolong cek stok dan total akhirnya. Terima kasih.');
 
   return lines.join('\n');
 }
@@ -849,6 +1015,8 @@ function fillConfirmation(ticket) {
   const open = document.getElementById('open-wa');
   const hint = document.getElementById('wa-hint');
   if (open) {
+    open.className = 'btn btn-primary btn-lg btn-block';
+    open.textContent = 'Kirim ke WhatsApp';
     if (ticket.config.waConfigured) {
       open.href = `https://wa.me/${ticket.config.waNumber}?text=${encodeURIComponent(lastMessage)}`;
       open.classList.remove('is-disabled');
@@ -859,11 +1027,14 @@ function fillConfirmation(ticket) {
       open.href = '#';
       open.classList.add('is-disabled');
       open.setAttribute('aria-disabled', 'true');
-      if (hint) {
-        hint.textContent =
-          'WhatsApp warung belum siap. Salin pesan dan kirim manual.';
-      }
     }
+  }
+
+  if (hint) {
+    hint.hidden = false;
+    hint.textContent = !ticket.config.waConfigured
+      ? 'WhatsApp warung belum siap. Salin pesan dan kirim manual.'
+      : 'Pesanan belum masuk ke warung sampai kamu tekan Kirim. Lampirkan bukti bayarnya di WhatsApp.';
   }
 
   const ticketLink = document.getElementById('ticket-link');

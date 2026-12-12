@@ -11,7 +11,7 @@ A mobile-first web app for a small street-food warung in Indonesia. It answers t
 2. Is the item I want still available?
 3. What is the estimated total?
 
-Customers build a cart, choose pickup or a customer-arranged courier, and send one structured WhatsApp message. The warung confirms availability and the final total in WhatsApp. Payment is cash, static QRIS, or manual transfer. There is no payment gateway and no order database.
+Customers build a cart, pay by static QRIS, and send one structured WhatsApp message, then attach the payment screenshot in the same chat. Everyone picks up at the warung and gives their name. The warung confirms availability and the final total in WhatsApp. Cash and dine-in are walk-in only. There is no payment gateway and no order database.
 
 The operator uses `/kelola` to open/close the warung, announce temporary closures, and toggle component-level stock. The main cook does not use a smartphone; the operator (son first, then mother) acts as the dispatcher.
 
@@ -43,11 +43,10 @@ The operator uses `/kelola` to open/close the warung, announce temporary closure
 
 | Role | Description | Needs |
 |---|---|---|
-| Customer | Local customer on a phone, often in a hurry. | Status, stock, price, fast order, clear pickup/courier instructions. |
+| Customer | Local customer on a phone, often in a hurry. | Status, stock, price, fast order, clear pickup instructions. |
 | Operator (son) | Sets up the system, handles WhatsApp first, trains mother. | Simple admin, easy menu updates, low maintenance. |
 | Operator (mother) | Non-technical, uses one phone, handles rush hour. | Huge buttons, no jargon, forgiving UI, persistent login. |
 | Cook (father, 64) | Does not use a smartphone. | Receives verbal order + code/name from the operator; no app usage. |
-| Courier | GoSend/GrabExpress/Maxim driver booked by the customer. | Pickup address and map pin; package ready and paid. |
 
 ## 5. Glossary
 
@@ -61,8 +60,7 @@ The operator uses `/kelola` to open/close the warung, announce temporary closure
 | Optional component | Does not block the item; sayur is optional for all mie. |
 | Add-on | Bakso only. Attached to a bowl, not a separate cart line. |
 | Standalone | Ceker, pangsit, kerupuk: ordered as their own line. |
-| Pickup | Customer orders online and collects at the warung. |
-| Courier | Customer orders online and books GoSend/GrabExpress/Maxim themselves. |
+| Pickup | The only order type: the customer orders online and collects at the warung, giving their name. |
 | Dine-in | Walk-in only. Not part of online checkout. |
 | Ticket | Customer-facing page showing the order code, items, and total to show at the warung. |
 | Info banner | One optional 80-character announcement shown above the menu, even when open. |
@@ -290,11 +288,11 @@ Standalone lines omit `sayur` and `addons`. `addons` stores portions per bowl; t
 
 Checkout asks only for:
 
-1. **Nama** — required, 2–20 chars, nickname allowed. Letters, spaces, apostrophes, dots, and hyphens only; no digits, so a phone number cannot be entered here.
-2. **Tipe** — required:
-   - **Ambil sendiri** (pickup).
-   - **Kurir instan** (customer books GoSend/GrabExpress/Maxim).
+1. **Nama** — required, 2–20 chars, nickname allowed. Letters, spaces, apostrophes, dots, and hyphens only; no digits, so a phone number cannot be entered here. The customer says this name at the warung.
+2. **Pick up di warung** — fixed, not a choice. The card shows the warung address and a Maps link when the operator has set them.
 3. **Catatan pesanan** — optional, max 120 chars. Helper: “Jangan tulis alamat atau nomor HP di sini.”
+
+There is no order-type choice. Pickup is the only online order.
 
 Checkout does **not** ask for:
 
@@ -309,7 +307,7 @@ Dine-in is walk-in only. The customer checks the menu/stock and comes to the war
 
 ### 8.4 Checkout re-validation
 
-On “Kirim lewat WhatsApp”:
+On “Lanjut bayar”:
 
 1. Re-fetch `/api/v1/menu`.
 2. Validate store status, item availability, component availability, prices, quantity limits, and that no add-on item appears as a standalone line.
@@ -325,7 +323,9 @@ On “Kirim lewat WhatsApp”:
    - Force the affected bowls to “tanpa sayur”.
    - Show a notice; no confirmation needed.
 7. Recompute the estimated total from fresh prices.
-8. If valid, generate the order and show the confirmation view.
+8. If valid, keep the nickname and note and open the payment step (§8.8).
+
+The final send step does not re-fetch: stock changed while the customer paid is confirmed by the warung in WhatsApp, which is already the contract. Re-validation happens when the customer leaves the name step.
 
 ### 8.5 Order code and ticket
 
@@ -335,45 +335,45 @@ On “Kirim lewat WhatsApp”:
 - The code appears in the WhatsApp message and on the ticket.
 - The ticket is stored in `sessionStorage` and shown at `/tiket`.
 - The cart is cleared when the confirmation view is shown; the ticket remains. “Pesan lagi” returns to an empty cart.
-- The ticket contains: code, nickname, type, created time, item lines, sayur, add-ons, notes, estimated total, payment note, and courier pickup info if applicable.
+- The ticket contains: code, nickname, “Pick up di warung”, created time, item lines, sayur, add-ons, notes, estimated total, payment note, and the warung address with a Maps link when configured.
 - The ticket says: “Tunjukkan halaman ini ke warung.”
 - The ticket is readable at arm's length: large code, large item text.
 
 ### 8.6 WhatsApp handoff
 
-- The primary action opens `https://wa.me/[WA_NUMBER]?text=<encoded message>`.
+- The primary action on the confirmation step is a `wa.me` link labelled “Kirim ke WhatsApp”. It opens the warung's chat with the full order message already in the composer. One tap, and the chat is the right one because the number is in the link.
+- The app does not attach the proof. It cannot: a `wa.me` link carries text only, and the Web Share API is forbidden from choosing a target, so “open WhatsApp at this chat with this file” is not expressible.
+- The confirmation step tells the customer to attach the screenshot in that same chat. It does not name a control (clip icon, plus menu, share sheet): the attach affordance sits in a different place on Android, iPhone, and WhatsApp Web, so any named button is wrong on two of the three.
+- The step makes no claim about order state: no check icon, no “siap” badge, no progress bar. The app does not track an order, so the heading is “Lanjut di WhatsApp” and the subcopy says that replies arrive in that chat and that the code identifies the order.
 - Encode the entire message with `encodeURIComponent`; the `#` in the order code must become `%23`, and newlines must survive.
-- The message is always visible on the confirmation screen.
-- “Salin pesan” copies the exact message for in-app browsers where `wa.me` fails.
-- “Buka WhatsApp” is disabled if `WA_NUMBER` is not configured; the copy button remains.
+- The message is folded into a collapsed `<details>` on the confirmation step, so the screen keeps one primary action.
+- “Salin pesan” is a text link, not a button, and copies the exact message for in-app browsers where `wa.me` fails.
+- The WhatsApp action is disabled if `WA_NUMBER` is not configured; the copy link remains.
 - The order is **not** considered sent until the customer presses Send inside WhatsApp. The UI must say this explicitly.
-- The warung replies with availability and the final total. Payment happens after that.
+- The warung replies with availability and the final total.
 
 ### 8.7 Payment
 
-- Methods: cash, static QRIS, manual transfer.
-- `/bayar` shows the static QRIS image and instructions.
-- No amount is hardcoded; the customer pays the final total confirmed by the warung.
-- Transfer account details are sent manually in WhatsApp; they are not stored in the app.
-- Pickup: pay at the warung (cash/QRIS) or transfer after confirmation.
-- Courier: pay by transfer/QRIS **before** booking the courier. Send proof in WhatsApp.
-- No payment state is stored in the app.
+- Methods: static QRIS is the only online method. Cash and dine-in are walk-in only: the customer comes to the warung and orders at the counter.
+- The payment step shows the QRIS image from `/media/*` (uploaded in `/kelola`) and the estimated total. “Simpan gambar QRIS” downloads it so the customer can open it inside a banking app on the same phone.
+- When no QRIS has been uploaded, the step says so, tells the customer the warung will send the QRIS in WhatsApp, and allows the order without a wait.
+- The customer takes the screenshot with their own phone and attaches it in WhatsApp. The app never receives, decodes, re-encodes, or reads the file. There is no file input on the payment step.
+- Nothing is uploaded. No Worker route, R2 object, D1 column, or log line ever receives an image, because none is ever handled.
+- `/bayar` stays as the instructions page reached from the ticket; it shows the same QRIS and links to WhatsApp.
+- No payment state is stored in the app. The operator verifies payment by reading the WhatsApp message and the attached screenshot.
 
-### 8.8 Courier flow
+### 8.8 Payment step
 
-1. Customer chooses “Kurir instan”.
-2. Customer sends the order to the warung.
-3. Warung confirms availability and final total.
-4. Customer pays by transfer/QRIS and sends proof.
-5. Warung confirms payment.
-6. Customer books GoSend/GrabExpress/Maxim.
-7. Customer copies the warung's pickup address and map pin from the confirmation/ticket:
-   - “Salin alamat warung”.
-   - “Buka Google Maps”.
-8. Customer sends the driver to the warung.
-9. Warung hands over the paid package.
+1. The customer enters a nickname and optional note, then taps “Lanjut bayar”.
+2. The app re-validates (§8.4) and opens the payment step with the QRIS and the estimated total.
+3. The next action is disabled and counts down from 5 seconds. The lock is pacing, not verification: it stops a double tap and makes the customer look at the QRIS and the amount. It runs once per order, does not restart when the customer goes back a step, pauses when the drawer closes, and is skipped when no QRIS is configured.
+4. When the countdown ends the button becomes “Lanjut ke WhatsApp”. The customer scans, pays the estimated total with any bank or wallet app, and saves a screenshot.
+5. The button builds the order code, the message, and the ticket snapshot, then opens the confirmation step.
+6. The confirmation opens the warung's WhatsApp chat with the message ready. The customer presses Send, then attaches the screenshot in the same chat.
+7. The warung checks stock, the final total, and the screenshot, then replies.
+8. The customer picks up at the warung and gives the nickname or shows the ticket.
 
-The app does not book the courier, calculate ongkir, or track the driver.
+The app does not verify payments, calculate change, or track pickup status. It also cannot guarantee that the screenshot was sent; the operator asks for it if it does not arrive.
 
 ## 9. Operator experience (`/kelola`)
 
@@ -728,14 +728,16 @@ Style: warm, structured, no emoji, everyday Indonesian. No em dashes; use `=` be
 
 “Halo, Bu” is used because the warung is run by the mother. The son may receive orders first during the transition and forward them; the greeting stays correct for the customer's relationship with the warung.
 
-### 12.1 Pickup order
+### 12.1 Pickup order, paid by QRIS
+
+The customer sends this message first, then attaches the payment screenshot in the same chat. Every line is also what the ticket and the confirmation preview show.
 
 ```text
 Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
 
 Kode: #A7K2
 Nama: Budi
-Tipe: Ambil sendiri
+Ambil: di warung
 
 Pesanan:
 1. Mie Ayam Bakso Ceker x1 = Rp12.000
@@ -746,29 +748,16 @@ Pesanan:
 
 Perkiraan total: Rp21.000
 
-Saya bayar di warung atau transfer setelah total akhir dikonfirmasi. Tolong cek dulu ketersediaan menunya. Terima kasih.
+Sudah saya bayar lewat QRIS. Bukti bayarnya saya kirim di chat ini.
+Tolong cek stok dan total akhirnya. Terima kasih.
 ```
 
-### 12.2 Courier order
+### 12.2 Payment screenshot follow-up
+
+Sent right after 12.1, as a separate image message in the same chat. The app has no template for this because the app does not touch the file.
 
 ```text
-Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
-
-Kode: #A7K2
-Nama: Budi
-Tipe: Kurir instan (saya pesan sendiri)
-
-Pesanan:
-1. Mie Ayam Bakso Ceker x1 = Rp12.000
-   Sayur: pakai
-   Tambahan: Bakso x1 = Rp3.000
-   Catatan: kuah agak banyak
-2. Es Teh x2 = Rp6.000
-
-Perkiraan total: Rp21.000
-Belum termasuk ongkir.
-
-Saya akan bayar lewat transfer/QRIS sebelum memesan kurir. Tolong konfirmasi total akhir dan ketersediaan menunya. Terima kasih.
+Bukti bayar untuk pesanan #A7K2.
 ```
 
 ### 12.3 General inquiry when closed
@@ -777,23 +766,16 @@ Saya akan bayar lewat transfer/QRIS sebelum memesan kurir. Tolong konfirmasi tot
 Halo, Bu. Saya lihat warung sedang tutup. Boleh tanya kira-kira buka lagi kapan? Terima kasih.
 ```
 
-### 12.4 Payment proof
+### 12.4 Asking for the QRIS when none is on the site
 
 ```text
-Halo, Bu. Saya sudah bayar untuk pesanan #A7K2.
-
-Nama: Budi
-Total: Rp21.000
-Metode: QRIS / transfer
-Bukti: (lampirkan tangkapan layar)
-
-Terima kasih.
+Halo, Bu. Saya mau pesan #A7K2. QRIS-nya belum ada di halaman, boleh dikirim di chat ini? Terima kasih.
 ```
 
 ### 12.5 Warung reply templates (manual)
 
 ```text
-Halo, pesanan #A7K2 sudah kami terima. Total akhir Rp21.000. Bayar lewat QRIS/transfer, lalu kirim bukti ya. Untuk kurir, tolong pesan kurir setelah pembayaran dikonfirmasi.
+Halo, pesanan #A7K2 sudah kami terima. Total akhir Rp21.000. Kalau belum bayar, kirim bukti QRIS-nya ya. Ambil di warung, sebut nama Budi.
 ```
 
 ```text
@@ -822,7 +804,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 | `wa.me` fails | Message remains visible; “Salin pesan” works; “Buka WhatsApp” can be retried. |
 | Clipboard unavailable | Select the message text and show “Salin manual”; the message stays visible. |
 | WA number not configured | “Buka WhatsApp” disabled; copy works; operator sees a setup warning in `/kelola`. |
-| Stall address/maps not configured | Courier card shows “Alamat warung belum diatur”; copy/maps disabled; operator sees a setup warning. |
+| Stall address/maps not configured | The checkout pickup card shows only the label and the ticket hides the pickup card; operator sees a setup warning. |
 | Operator saved contacts wrong | Fix it in `/kelola` → **Kontak warung**; no deploy, no menu sync; the change is live on the next fetch. |
 | Duplicate orders | 4-char code helps the warung distinguish; no deduplication server-side. |
 | Status stale | Refreshed every 60 seconds while visible; timestamp shown; checkout always re-fetches. |
@@ -849,11 +831,11 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 3. A customer can add a mie, toggle sayur, add bakso, add a note, and see the line total update.
 4. A customer can add standalone ceker/pangsit/kerupuk and drinks.
 5. Quantity limits: 10 per item, 20 total units; attempts beyond the limit are blocked with a clear message.
-6. Checkout requires a 2–20 char nickname and a type (pickup/courier); no phone/address/table fields exist.
+6. Checkout requires a 2–20 char nickname; pickup is the only order type; no phone/address/table fields exist.
 7. Checkout re-fetches the menu; closed store, all-sold-out, and sold-out lines are handled without sending an invalid order.
-8. The WhatsApp message matches the templates and includes code, nickname, type, items, options, notes, estimate, and payment note.
+8. The WhatsApp message matches the templates and includes code, nickname, pickup, items, options, notes, estimate, and payment note.
 9. The confirmation screen shows the message, a working `wa.me` link when configured, and a copy button.
-10. The ticket page shows a large code, name, items, options, notes, estimate, and courier pickup info.
+10. The ticket page shows a large code, name, items, options, notes, estimate, and the warung address with a copy button and Maps link when configured.
 11. The operator can create a PIN, log in, remain logged in for 7 days, log out, and change the PIN.
 12. PIN attempts are limited to 5 per 15 minutes per IP.
 13. The operator can open/close the warung with reason, note, and reopen estimate.
@@ -870,6 +852,8 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 24. A menu sync preserves operator-edited content and availability while still refreshing structure (links, add-on flag, sort order).
 25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.
 26. When closed, the customer page shows the human reason (the note when the reason is `Lainnya`), the reopen estimate when set, and the last update time; the raw `Lainnya` label is never shown by itself.
+27. The payment step shows the QRIS uploaded in `/kelola` with the estimated total and a save-image action; when no QRIS exists it says so and still lets the order continue.
+28. The payment step holds the next action for 5 seconds, then opens the warung's WhatsApp chat with the message pre-filled; the app never reads, encodes, uploads, or stores the payment screenshot, and the confirmation step names the attach step.
 
 ## 16. Phase plan
 
@@ -904,7 +888,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 - Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.) The address can also be set from `/kelola`.
 - Static QRIS image (replace the placeholder; can now be uploaded from `/kelola` to R2 instead of committing a file).
 - Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
-- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.11). Replace all of them with the warung's own photos before production launch.
+- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.13). Replace all of them with the warung's own photos before production launch.
 - Choose the Phase 2 WhatsApp gateway/provider.
 - Decide whether Hermes stays local or moves to a small VPS.
 - Decide whether “tambah mie” or “telur” will be added later (not now).

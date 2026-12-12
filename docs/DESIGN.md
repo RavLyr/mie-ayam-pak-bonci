@@ -280,7 +280,7 @@ Disabled: `--paper-2` background, `--line` border, muted text, no shadow, not-al
 - Focus moves to the sheet; Escape closes; body scroll locked.
 - Header: title + 44 px close button.
 - Body scrolls; footer action stays reachable above the keyboard.
-- Step titles: “Pesananmu”, “Lengkapi pesanan”, “Siap dikirim”.
+- Step titles: “Pesananmu”, “Lengkapi pesanan”, “Kirim pesanan”.
 
 ### 5.11 Toast
 
@@ -375,9 +375,9 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - Steps:
   1. “Pilih menu dan jumlahnya.” Bisa tanpa sayur, bisa tambah bakso.
   2. “Isi nama.” Sebut nama itu waktu ambil pesanan.
-  3. “Bayar QRIS.” Foto bukti bayarnya, lalu kirim sekalian dengan pesanan ke WhatsApp.
+  3. “Bayar QRIS.” Screenshot buktinya, lalu lampirkan di WhatsApp bersama pesanan.
   4. “Ambil di warung.” Warung balas kalau pesanan sudah siap.
-- Note: “Mau makan di tempat? Datang langsung, pesan di warung. Pembayaran tunai juga bisa waktu ambil.”
+- Note: “Mau makan di tempat atau bayar tunai? Datang langsung ke warung, pesan di sana.”
 
 **Footer**
 
@@ -408,7 +408,7 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - Name label “Nama kamu”, helper “Boleh nama panggilan, 2–20 karakter. Tanpa angka.”
 - Pickup card, brand-soft fill with ink border, no radio: “Pick up di warung” / “Sebut nama kamu waktu ambil pesanan.” Under it the warung address from `/kelola` and “Buka Google Maps” when configured.
 - Note label “Catatan pesanan”, helper “Opsional. Contoh: ambil jam 7 malam. Jangan tulis alamat atau nomor HP di sini.”
-- Payment note: “Lanjut ke pembayaran QRIS. Bukti bayar bisa langsung dikirim sekalian dengan pesanan.”
+- Payment note: “Lanjut ke pembayaran QRIS. Bukti bayar kamu lampirkan sendiri di WhatsApp.”
 - Summary: item count + estimated total.
 - Primary: “Lanjut bayar”.
 - No small print about WhatsApp here; that caveat belongs to the last step.
@@ -416,27 +416,26 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 **Cart drawer, step 3: Bayar dulu**
 
 - Title in the drawer head: “Bayar dulu”. Back link “Kembali ke nama”.
-- H3 “Bayar pakai QRIS” in display type, 24 px; lead “Pindai, isi nominalnya di aplikasi bank, simpan bukti bayarnya, lalu kirim sekalian dengan pesanan.”
+- H3 “Bayar pakai QRIS” in display type, 24 px; lead “Pindai QRIS di bawah, bayar sesuai total, lalu simpan screenshot buktinya.”
 - Total strip: brand fill, 2 px ink border, “Yang dibayar” + amount in display type. The amount is the estimated total.
 - QRIS frame: dashed line, paper fill, image capped at 240 px. Ghost “Simpan gambar QRIS” under it, using `download`.
-- No QRIS: the frame says “QRIS belum tersedia” / “Kirim pesanan dulu. Warung kirim QRIS lewat WhatsApp.” The H3 becomes “Bayar di warung”.
-- Proof picker: 56 px dashed ink box, label “Foto bukti bayar”, helper “Screenshot atau foto struk. Lewati kalau bayar tunai.” The native file input is visually hidden.
-- Proof chosen: 48 px thumbnail, file name, size, × to remove. The picker hides while a proof is attached.
-- Primary “Lanjut kirim”; small print “Bukti bayar cuma dipakai sekali. Tidak disimpan di server.”
-- Status line under the picker while encoding: “Menyiapkan foto…”. On a decode failure: “Foto tidak bisa dibaca. Coba screenshot ulang.”
+- No QRIS: the frame says “QRIS belum tersedia” / “Kirim pesanan dulu. Warung kirim QRIS lewat WhatsApp.” The H3 becomes “Bayar di warung”, and the countdown is skipped because there is nothing to pay yet.
+- No file input on this step. The customer takes the screenshot with their own phone.
+- Primary is disabled while the countdown runs and reads “Tunggu 5 detik”, counting down once per second. When it reaches zero it becomes “Lanjut ke WhatsApp”. No spinner, no pulse; the number is the whole animation, so `prefers-reduced-motion` needs no special case.
+- Countdown ends are announced once through a visually hidden live region, not on every tick.
+- Small print: “Sudah bayar? Lanjut untuk buka WhatsApp, lalu lampirkan screenshot bukti di chat itu.”
 
-**Cart drawer, step 4: Siap dikirim**
+**Cart drawer, step 4: Kirim pesanan**
 
-- Check icon + “Pesanan siap dikirim”.
-- Subcopy: “Cek pesan, lalu kirim ke WhatsApp warung.”
+- No status badge and no check icon. The app does not track order state, so the screen never claims one. This step is a handoff, not a completion.
+- Heading: “Lanjut di WhatsApp”, 20 px display type, left-aligned with the body; no centered badge.
+- Subcopy: “Balasan warung masuk di chat itu. Kode di bawah dipakai warung untuk mengenali pesananmu.”
 - Code `#A7K2` in display type.
-- Proof card when attached: 44 px thumbnail, “Bukti bayar siap”, compressed size.
-- Message preview in a `<pre>` block, max-height 40vh.
-- Note: “Pesanan belum masuk ke warung sampai kamu menekan Kirim di WhatsApp.”
-- Primary “Kirim pesanan + bukti” when the browser can share files; otherwise “Buka WhatsApp”. With share support, “Buka WhatsApp saja” drops to ghost.
-- Secondary “Salin pesan”; ghost “Lihat tiket”.
-- Small print: “Pilih WhatsApp di daftar bagikan. Foto bukti ikut terkirim.” or the manual fallback line.
-- “Pesan lagi” resets to the menu and drops the proof from memory.
+- Instruction line, chili, 13 px: “Pesanan belum masuk ke warung sampai kamu tekan Kirim. Lampirkan bukti bayarnya di WhatsApp.” It never names a control: WhatsApp puts the attach button in a different place on Android, iPhone, and web, so naming one teaches the wrong muscle on the other two.
+- One primary: “Kirim ke WhatsApp”. It is an `<a>` to `wa.me`, so it needs no JavaScript.
+- Below it a single row of text links, 20 px apart: “Salin pesan” and “Lihat tiket”. Neither is a button.
+- The message body lives in a collapsed `<details>` titled “Lihat isi pesan”, so the screen holds one action and one short line instead of a wall of text.
+- “Pesan lagi” resets to the menu.
 
 ### 6.2 Operator `/kelola`
 
@@ -545,7 +544,7 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - Dashed divider.
 - Items with qty, name, options, notes, line total.
 - Total: “Perkiraan total” + amount.
-- Payment note: “Bayar QRIS atau tunai di warung, lalu ambil pesananmu.”
+- Payment note: “Sudah dibayar QRIS. Bukti bayarnya dikirim di chat WhatsApp.”
 - Pickup card: “Ambil di sini”, the warung address, “Tunjukkan tiket ini atau sebut nama kamu di warung.”, copy and maps buttons. Hidden when neither address nor maps is configured.
 - Header type line is always “Pick up di warung”.
 - Footer: “Tunjukkan halaman ini ke warung.”
@@ -560,12 +559,12 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - Missing QRIS: “QRIS belum tersedia” + “Minta QRIS ke warung lewat WhatsApp.”
 - Steps:
   1. “Pindai QRIS pakai aplikasi bank atau dompet digital.”
-  2. “Screenshot atau foto bukti pembayarannya.”
-  3. “Kirim bukti itu ke WhatsApp warung, sekalian dengan pesananmu.”
+  2. “Screenshot bukti pembayarannya.”
+  3. “Kirim screenshot itu ke WhatsApp warung, di chat yang sama dengan pesananmu.”
 - Order code if available: “Pesanan #A7K2”.
 - Transfer note: “Transfer bank: minta detail rekening ke warung lewat WhatsApp.”
 - Primary “Kirim bukti lewat WhatsApp”; secondary “Kembali ke tiket”.
-- Small print: “Halaman ini tidak memproses pembayaran. Bukti bayar cuma dipakai sekali dan tidak disimpan di server.”
+- Small print: “Halaman ini tidak memproses pembayaran. Bukti bayar kamu kirim sendiri lewat WhatsApp.”
 - `/bayar` is a secondary path. The main flow pays inside the cart drawer.
 
 ### 6.5 404
@@ -631,17 +630,17 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 | Payment heading | “Bayar pakai QRIS” |
 | Payment heading, no QRIS | “Bayar di warung” |
 | Payment amount | “Yang dibayar” |
-| Proof label | “Foto bukti bayar” |
-| Proof helper | “Screenshot atau foto struk. Lewati kalau bayar tunai.” |
-| Payment continue | “Lanjut kirim” |
-| Checkout success | “Pesanan siap dikirim” |
-| WA caveat | “Pesanan belum masuk sampai kamu menekan Kirim di WhatsApp.” |
+| Countdown | “Tunggu 5 detik” |
+| Payment continue | “Lanjut ke WhatsApp” |
+| Checkout success | “Lanjut di WhatsApp” |
+| WA caveat | “Pesanan belum masuk ke warung sampai kamu tekan Kirim. Lampirkan bukti bayarnya di WhatsApp.” |
+| WA action | “Kirim ke WhatsApp” |
 | Copy | “Salin pesan” |
 | Ticket | “Lihat tiket” |
+| Message fold | “Lihat isi pesan” |
 | Pickup | “Pick up di warung” |
 | Pickup helper | “Sebut nama kamu waktu ambil pesanan.” |
-| Payment note | “Lanjut ke pembayaran QRIS. Bukti bayar bisa langsung dikirim sekalian dengan pesanan.” |
-| Share with proof | “Kirim pesanan + bukti” |
+| Payment note | “Lanjut ke pembayaran QRIS. Bukti bayar kamu lampirkan sendiri di WhatsApp.” |
 | Unavailable lines | “Hapus yang habis” |
 | Admin close | “Tutup warung” |
 | Admin open | “Buka warung” |
@@ -675,9 +674,8 @@ Structure:
 
 Payment sentences:
 
-- With proof: “Sudah saya bayar lewat QRIS. Bukti bayarnya saya kirim di chat ini.”
-- No proof: “Saya bayar tunai di warung waktu ambil.”
-- The proof photo is attached by the share sheet, never by a link or an upload.
+- “Sudah saya bayar lewat QRIS. Bukti bayarnya saya kirim di chat ini.”
+- The app never attaches the file. The customer sends the screenshot as a separate message in the same chat.
 
 Rules:
 

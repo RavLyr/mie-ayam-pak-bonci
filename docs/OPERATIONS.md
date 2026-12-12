@@ -168,7 +168,11 @@ Preferred: in `/kelola`, use **Gambar QRIS → Ganti QRIS** to upload the real Q
 
 ### 2.11 Payment proof on the customer phone
 
-The proof screenshot is never uploaded. The checkout decodes it, keeps it at native resolution up to 2560 px on the long edge, re-encodes it to WebP (under 2 MB), and hands the Blob to the OS share sheet so WhatsApp can attach it to the order message. Nothing appears in R2, D1, or the Worker logs, and nothing needs cleaning up. If a customer says the photo did not arrive, the cause is the phone or WhatsApp share sheet, not the app: ask them to use “Buka WhatsApp saja” and attach the screenshot manually.
+The screenshot never reaches the app. There is no file input on the payment step; the customer takes the screenshot with their own phone, opens the warung's WhatsApp chat from the confirmation step, presses Send, and attaches the image there. Nothing appears in R2, D1, or the Worker logs, and nothing needs cleaning up.
+
+The 5 second countdown on the payment step only paces the flow. It does not check anything.
+
+If a customer says the proof did not arrive, the message itself almost certainly did. Ask them to open the same chat and attach the image with the clip icon, or to send it again from their gallery. There is no server-side record to look up, by design.
 
 ### 2.11 Add the hero photo
 

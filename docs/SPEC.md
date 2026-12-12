@@ -11,7 +11,7 @@ A mobile-first web app for a small street-food warung in Indonesia. It answers t
 2. Is the item I want still available?
 3. What is the estimated total?
 
-Customers build a cart, pay by static QRIS, and send one structured WhatsApp message with the payment proof attached. Everyone picks up at the warung and gives their name. The warung confirms availability and the final total in WhatsApp. Cash at pickup stays available. There is no payment gateway and no order database.
+Customers build a cart, pay by static QRIS, and send one structured WhatsApp message, then attach the payment screenshot in the same chat. Everyone picks up at the warung and gives their name. The warung confirms availability and the final total in WhatsApp. Cash and dine-in are walk-in only. There is no payment gateway and no order database.
 
 The operator uses `/kelola` to open/close the warung, announce temporary closures, and toggle component-level stock. The main cook does not use a smartphone; the operator (son first, then mother) acts as the dispatcher.
 
@@ -341,37 +341,39 @@ The final send step does not re-fetch: stock changed while the customer paid is 
 
 ### 8.6 WhatsApp handoff
 
-- When a payment proof is attached and `navigator.canShare({ files })` accepts it, the primary action is “Kirim pesanan + bukti” and calls `navigator.share({ files, text })`, so WhatsApp receives the photo with the order text as its caption in one step.
-- Otherwise the primary action opens `https://wa.me/[WA_NUMBER]?text=<encoded message>` and the customer attaches the proof manually; the confirmation screen keeps the proof preview and the copy button.
+- The primary action on the confirmation step is a `wa.me` link labelled “Kirim ke WhatsApp”. It opens the warung's chat with the full order message already in the composer. One tap, and the chat is the right one because the number is in the link.
+- The app does not attach the proof. It cannot: a `wa.me` link carries text only, and the Web Share API is forbidden from choosing a target, so “open WhatsApp at this chat with this file” is not expressible.
+- The confirmation step tells the customer to attach the screenshot in that same chat. It does not name a control (clip icon, plus menu, share sheet): the attach affordance sits in a different place on Android, iPhone, and WhatsApp Web, so any named button is wrong on two of the three.
+- The step makes no claim about order state: no check icon, no “siap” badge, no progress bar. The app does not track an order, so the heading is “Lanjut di WhatsApp” and the subcopy says that replies arrive in that chat and that the code identifies the order.
 - Encode the entire message with `encodeURIComponent`; the `#` in the order code must become `%23`, and newlines must survive.
-- The message is always visible on the confirmation screen.
-- “Salin pesan” copies the exact message for in-app browsers where `wa.me` fails.
-- “Buka WhatsApp” is disabled if `WA_NUMBER` is not configured; the copy button remains.
+- The message is folded into a collapsed `<details>` on the confirmation step, so the screen keeps one primary action.
+- “Salin pesan” is a text link, not a button, and copies the exact message for in-app browsers where `wa.me` fails.
+- The WhatsApp action is disabled if `WA_NUMBER` is not configured; the copy link remains.
 - The order is **not** considered sent until the customer presses Send inside WhatsApp. The UI must say this explicitly.
-- The warung replies with availability and the final total. Payment happens after that.
+- The warung replies with availability and the final total.
 
 ### 8.7 Payment
 
-- Methods: static QRIS, or cash at the warung.
+- Methods: static QRIS is the only online method. Cash and dine-in are walk-in only: the customer comes to the warung and orders at the counter.
 - The payment step shows the QRIS image from `/media/*` (uploaded in `/kelola`) and the estimated total. “Simpan gambar QRIS” downloads it so the customer can open it inside a banking app on the same phone.
-- When no QRIS has been uploaded, the step says so, tells the customer the warung will send the QRIS in WhatsApp, and still allows the order.
-- The proof is optional: cash customers skip it. A chosen image is decoded, scaled to at most 2560 px on the long edge, re-encoded to WebP (JPEG fallback), and capped near 2 MB, all on the phone. Phone screenshots (1080x2400, 1440x3120) stay at native resolution, so the receipt text keeps the same sharpness as the screen.
-- The proof is never uploaded. No Worker route, R2 object, D1 column, or log line ever receives it; it lives in a Blob until the share sheet takes it.
+- When no QRIS has been uploaded, the step says so, tells the customer the warung will send the QRIS in WhatsApp, and allows the order without a wait.
+- The customer takes the screenshot with their own phone and attaches it in WhatsApp. The app never receives, decodes, re-encodes, or reads the file. There is no file input on the payment step.
+- Nothing is uploaded. No Worker route, R2 object, D1 column, or log line ever receives an image, because none is ever handled.
 - `/bayar` stays as the instructions page reached from the ticket; it shows the same QRIS and links to WhatsApp.
-- No payment state is stored in the app. The operator verifies payment by looking at the WhatsApp message and the attached proof.
+- No payment state is stored in the app. The operator verifies payment by reading the WhatsApp message and the attached screenshot.
 
 ### 8.8 Payment step
 
 1. The customer enters a nickname and optional note, then taps “Lanjut bayar”.
 2. The app re-validates (§8.4) and opens the payment step with the QRIS and the estimated total.
-3. The customer scans the QRIS, or saves the image and opens it in a banking app, then pays the estimated total.
-4. The customer picks a screenshot of the receipt; the phone compresses it and shows a preview with a remove button.
-5. “Lanjut kirim” builds the order code, the message, and the ticket snapshot, then opens the confirmation step.
-6. The confirmation sends the message and, when present, the proof through one WhatsApp share, or falls back to `wa.me` plus a manual attach.
-7. The warung checks stock, the final total, and the proof in WhatsApp, then replies.
+3. The next action is disabled and counts down from 5 seconds. The lock is pacing, not verification: it stops a double tap and makes the customer look at the QRIS and the amount. It runs once per order, does not restart when the customer goes back a step, pauses when the drawer closes, and is skipped when no QRIS is configured.
+4. When the countdown ends the button becomes “Lanjut ke WhatsApp”. The customer scans, pays the estimated total with any bank or wallet app, and saves a screenshot.
+5. The button builds the order code, the message, and the ticket snapshot, then opens the confirmation step.
+6. The confirmation opens the warung's WhatsApp chat with the message ready. The customer presses Send, then attaches the screenshot in the same chat.
+7. The warung checks stock, the final total, and the screenshot, then replies.
 8. The customer picks up at the warung and gives the nickname or shows the ticket.
 
-The app does not verify payments, calculate change, or track pickup status. The customer can skip the proof and pay cash at the warung; the message then says so.
+The app does not verify payments, calculate change, or track pickup status. It also cannot guarantee that the screenshot was sent; the operator asks for it if it does not arrive.
 
 ## 9. Operator experience (`/kelola`)
 
@@ -728,7 +730,7 @@ Style: warm, structured, no emoji, everyday Indonesian. No em dashes; use `=` be
 
 ### 12.1 Pickup order, paid by QRIS
 
-The proof photo is attached to this same message. Every line except the payment note is also what the ticket and the confirmation preview show.
+The customer sends this message first, then attaches the payment screenshot in the same chat. Every line is also what the ticket and the confirmation preview show.
 
 ```text
 Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
@@ -750,28 +752,12 @@ Sudah saya bayar lewat QRIS. Bukti bayarnya saya kirim di chat ini.
 Tolong cek stok dan total akhirnya. Terima kasih.
 ```
 
-### 12.2 Pickup order, cash at the warung
+### 12.2 Payment screenshot follow-up
 
-Same message, no proof attached. Only the payment note differs.
+Sent right after 12.1, as a separate image message in the same chat. The app has no template for this because the app does not touch the file.
 
 ```text
-Halo, Bu. Saya mau pesan di Mie Ayam Bakso Ceker Pak Bonci.
-
-Kode: #A7K2
-Nama: Budi
-Ambil: di warung
-
-Pesanan:
-1. Mie Ayam Bakso Ceker x1 = Rp12.000
-   Sayur: pakai
-   Tambahan: Bakso x1 = Rp3.000
-   Catatan: kuah agak banyak
-2. Es Teh x2 = Rp6.000
-
-Perkiraan total: Rp21.000
-
-Saya bayar tunai di warung waktu ambil.
-Tolong cek stok dan total akhirnya. Terima kasih.
+Bukti bayar untuk pesanan #A7K2.
 ```
 
 ### 12.3 General inquiry when closed
@@ -780,17 +766,10 @@ Tolong cek stok dan total akhirnya. Terima kasih.
 Halo, Bu. Saya lihat warung sedang tutup. Boleh tanya kira-kira buka lagi kapan? Terima kasih.
 ```
 
-### 12.4 Payment proof
-
-The in-flow share already sends the proof with the order. This template is for a customer who pays later or sends a second proof.
+### 12.4 Asking for the QRIS when none is on the site
 
 ```text
-Halo, Bu. Saya kirim bukti bayar untuk pesanan #A7K2.
-
-Nama: Budi
-Total: Rp21.000
-
-Terima kasih.
+Halo, Bu. Saya mau pesan #A7K2. QRIS-nya belum ada di halaman, boleh dikirim di chat ini? Terima kasih.
 ```
 
 ### 12.5 Warung reply templates (manual)
@@ -874,7 +853,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 25. The operator can change the pickup address and WhatsApp number in `/kelola` → **Kontak warung**; the customer footer, ticket, and all `wa.me` links use the new values without a redeploy, and invalid numbers are rejected before saving.
 26. When closed, the customer page shows the human reason (the note when the reason is `Lainnya`), the reopen estimate when set, and the last update time; the raw `Lainnya` label is never shown by itself.
 27. The payment step shows the QRIS uploaded in `/kelola` with the estimated total and a save-image action; when no QRIS exists it says so and still lets the order continue.
-28. A proof picked on the payment step is compressed on the device, shown on the confirmation screen, and shared to WhatsApp together with the message when the browser supports file sharing; it is never uploaded or stored, and the `wa.me` plus manual-attach path still works without share support.
+28. The payment step holds the next action for 5 seconds, then opens the warung's WhatsApp chat with the message pre-filled; the app never reads, encodes, uploads, or stores the payment screenshot, and the confirmation step names the attach step.
 
 ## 16. Phase plan
 

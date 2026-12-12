@@ -1114,17 +1114,25 @@ h4 {
 /* --- Cart bar ------------------------------------------------------------- */
 
 .cart-bar {
-  position: sticky;
+  /* Fixed, not sticky: a sticky bar resting twelve pixels above the viewport
+     bottom leaves a strip of page background under it at the end of the
+     document, which cut the footer in half. Fixed floats over the footer's
+     ink padding, so the dark block stays whole. */
+  position: fixed;
+  right: 0;
   bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 0;
   z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: calc(100% - 24px);
-  margin: 0 12px;
+  margin: 0 auto;
   padding: 8px 8px 8px 16px;
-  border: 1px solid var(--ink);
+  /* The bar floats over the ink footer at the end of the page; a hairline of
+     paper keeps the pill readable there instead of dissolving into the block. */
+  border: 1px solid rgba(255, 248, 232, 0.2);
   border-radius: 12px;
   background: var(--ink);
   color: var(--paper);
@@ -1616,102 +1624,6 @@ h4 {
   height: auto;
 }
 
-.proof-pick {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  margin-top: 14px;
-  padding: 12px;
-  border: 1px dashed var(--ink);
-  border-radius: 10px;
-  background: var(--card);
-  cursor: pointer;
-}
-
-.proof-pick input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  border: 0;
-  white-space: nowrap;
-}
-
-.proof-pick:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.proof-pick-text strong {
-  display: block;
-  font-size: 14px;
-}
-
-.proof-pick-text small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted);
-}
-
-.proof-preview,
-.confirm-proof {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-}
-
-.proof-preview {
-  margin-top: 10px;
-}
-
-.confirm-proof {
-  margin-bottom: 12px;
-  background: var(--brand-soft);
-}
-
-.proof-preview img,
-.confirm-proof img {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.confirm-proof img {
-  width: 44px;
-  height: 44px;
-}
-
-.proof-meta {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.proof-meta strong {
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.proof-meta span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
 .alert {
   margin: 16px 0;
   padding: 14px;
@@ -1764,23 +1676,11 @@ h4 {
 .confirm-head {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
-  text-align: center;
 }
 
-.confirm-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 4px;
-  border: 1px solid var(--green);
-  border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green);
-  font-size: 20px;
-  font-weight: 700;
+.confirm-head .muted {
+  margin: 0;
 }
 
 .confirm-head h3 {
@@ -1810,7 +1710,7 @@ h4 {
 
 .message-preview {
   max-height: 40vh;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 12px;
   overflow: auto;
   border: 1px solid var(--line);
@@ -1824,8 +1724,59 @@ h4 {
   word-break: break-word;
 }
 
+.confirm-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin: 4px 0 10px;
+}
+
+.confirm-details {
+  margin-bottom: 10px;
+}
+
+.confirm-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.confirm-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.confirm-details > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.confirm-details[open] > summary::before {
+  content: "▾";
+}
+
+.confirm-details > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 #cart-step-3 .btn {
   margin-top: 8px;
+}
+
+/* The countdown is read, not decorative: keep it legible instead of washed out. */
+#pay-submit:disabled {
+  background: var(--brand-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+  cursor: progress;
 }
 
 /* --- Toast ---------------------------------------------------------------- */
@@ -3060,9 +3011,8 @@ h4 {
     justify-content: space-between;
   }
 
-  .site-footer {
-    padding-bottom: 40px;
-  }
+  /* The cart bar floats over the footer's last 77 px at every width, so the
+     footer keeps the full clearance instead of shrinking on wide screens. */
 }
 
 @media (min-width: 900px) {
@@ -3266,5 +3216,21 @@ h4 {
   .ticket a {
     color: #000;
     text-decoration: none;
+  }
+}
+
+/* Touch screens keep `:hover` on whatever sits under the last tap, so the
+   primary CTA kept the brown hover fill after the step changed and read as
+   disabled. Pointer hover only exists on devices that actually hover. */
+@media (hover: none) {
+  .btn-primary:hover,
+  .hero .btn-primary:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .btn-danger:hover {
+    background: var(--chili-dark);
+    border-color: var(--chili-dark);
   }
 }

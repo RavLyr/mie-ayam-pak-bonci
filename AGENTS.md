@@ -51,13 +51,15 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - Dine-in is walk-in only. Do not add dine-in checkout, table numbers, or dine-in orders to the cart.
 - Online checkout supports pickup only. Everyone picks up at the warung and gives their name. Do not add courier ordering or ongkir.
 - WhatsApp is the order record. Do not add an `orders` table, order status lifecycle, reservations, or payment state.
-- Orders are prepaid by static QRIS by default, with cash at pickup as the fallback. A payment proof can be attached in the same WhatsApp share; it is compressed on the phone, never uploaded, and never stored.
-- Payment is static QRIS or cash. No payment gateway, no webhook, no reconciliation, no proof storage.
+- Online checkout is prepaid by static QRIS. The customer sends the order with a `wa.me` link and then attaches the payment screenshot in the same WhatsApp chat. Cash and dine-in are walk-in only, never a checkout option.
+- Payment is static QRIS and nothing else online. No payment gateway, no webhook, no reconciliation, no proof storage.
+- The app never reads, decodes, encodes, or uploads the payment screenshot. Do not reintroduce a file input, a canvas re-encode, a share-sheet call, an upload route, an R2 object, or a D1 column for it.
+- The payment step holds the next action for 5 seconds (ADR-0014). It is pacing, not verification. Do not turn it into a payment check.
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
 - Opening the warung resets all stock to available. Closing does not reset stock. Do not add automatic open/close schedules.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
 - `/kelola` edits item content (name, description, price, category) and item visibility, uploads photos to R2 (`MEDIA` bucket, served from `/media/*`), and edits the pickup address and WhatsApp number stored in D1 `settings` (ADR-0011). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
-- The payment proof lives only in browser memory between the payment step and the OS share sheet. Do not add an upload route, an R2 object, or a D1 column for it.
+- The payment screenshot lives only on the customer's phone. The app has no code path that touches the file.
 
 ### Privacy and security
 

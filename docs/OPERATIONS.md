@@ -172,15 +172,15 @@ The screenshot never reaches the app. There is no file input on the payment step
 
 The 5 second countdown on the payment step only paces the flow. It does not check anything.
 
-If a customer says the proof did not arrive, the message itself almost certainly did. Ask them to open the same chat and attach the image with the clip icon, or to send it again from their gallery. There is no server-side record to look up, by design.
+If a customer says the proof did not arrive, the message itself almost certainly did. Ask them to open the same chat and attach the image, or to send it again from their gallery. There is no server-side record to look up, by design.
 
-### 2.11 Add the hero photo
+### 2.12 Add the hero photo
 
 Preferred: in `/kelola`, use **Foto besar warung → Ganti foto besar** (JPEG/PNG/WebP; the editor crops to 4:3 at 1600×1200 and compresses on the device). It is stored in R2 as `hero-<version>.<ext>`, its path is saved in `settings.hero_url`, and the customer page uses it; no redeploy or menu sync is needed. If no upload exists, the static `public/assets/hero.jpg` is used, and if that is absent, the illustrated bowl fallback.
 
 The current static `hero.jpg` is a temporary placeholder: a customer photo of Pak Bonci's blue gerobak from its FoodMo listing gallery (Mie Ayam Ceker Pak Bonci, Jl. Singosari Raya, Semarang), downloaded 2026-12-06. Replace it with the warung's own photo (1600×1200 or 1200×1500, warm natural light, under 300 KB) before production launch.
 
-### 2.12 Menu item photos
+### 2.13 Menu item photos
 
 Each item may have a preview photo. The path is `imageUrl` in the public API: `/media/menu/<item-id>-<version>.ext` for photos uploaded in `/kelola` (R2), or a static fallback path under `/assets/menu/` seeded from `menu.json`. The CSP only allows images from this origin, so remote or hotlinked URLs are not supported.
 
@@ -287,7 +287,7 @@ Rules:
 }
 ```
 
-If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.12).
+If the item uses a new ingredient, add the component to `components` first. Do not add integer stock fields. An item may also carry an optional `imageUrl` pointing at `/assets/menu/<item-id>.jpg` as the static fallback; photos uploaded in `/kelola` supersede it (§2.13).
 
 ## 5. Admin PIN
 

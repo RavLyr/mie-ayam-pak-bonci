@@ -888,7 +888,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 - Real `[STALL_ADDRESS]`. (`[MAPS_URL]` is already configured in `wrangler.jsonc` vars; examples here stay placeholdered.) The address can also be set from `/kelola`.
 - Static QRIS image (replace the placeholder; can now be uploaded from `/kelola` to R2 instead of committing a file).
 - Hero photo: currently a placeholder photo of Pak Bonci's blue gerobak from its FoodMo listing (Singosari, Semarang). Replace with the owner's own photo; fallback is the illustrated bowl.
-- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.11). Replace all of them with the warung's own photos before production launch.
+- Menu item photos: internet placeholders (real Pak Bonci listing photos, Wikimedia Commons CC BY-SA, and other web photos; see `docs/OPERATIONS.md` §2.13). Replace all of them with the warung's own photos before production launch.
 - Choose the Phase 2 WhatsApp gateway/provider.
 - Decide whether Hermes stays local or moves to a small VPS.
 - Decide whether “tambah mie” or “telur” will be added later (not now).

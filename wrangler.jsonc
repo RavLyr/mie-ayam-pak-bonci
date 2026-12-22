@@ -5,6 +5,11 @@
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
   "preview_urls": false,
+  // Auto hours (ADR-0015). Cron runs in UTC; the warung is WIB (UTC+7):
+  // 03:00 UTC = 10:00 WIB open, 10:00 UTC = 17:00 WIB close.
+  "triggers": {
+    "crons": ["0 3 * * *", "0 10 * * *"]
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

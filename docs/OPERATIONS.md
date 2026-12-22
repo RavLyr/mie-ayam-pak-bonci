@@ -132,6 +132,7 @@ Production also deploys automatically through Workers Builds: the GitHub reposit
 - Workers Builds overrides the Worker name with the one the repository is connected to. To serve a different `*.workers.dev` name, create the new Worker first and connect the repository to it; editing `name` in `wrangler.jsonc` alone does not rename a deployed Worker.
 - Keep `name` in `wrangler.jsonc` equal to the connected Worker so local and CI deploys target the same place.
 - Disable preview URLs for pull requests unless needed; they are off in `wrangler.jsonc` (`preview_urls: false`).
+- The cron triggers in `wrangler.jsonc` (`triggers.crons`, §2.14) deploy with the Worker; no separate step.
 
 ### 2.7 Create the admin PIN
 
@@ -210,6 +211,56 @@ Current files are temporary internet placeholders downloaded 2026-12-06. Replace
 | `mie-ayam-bakso-ceker.jpg` | Web photo of a mie ayam bakso ceker bowl (Pinterest-hosted); rights not verified |
 | `es-jeruk.jpg` | Web photo of an iced orange drink in a glass mug (Jagel seller listing); rights not verified |
 
+### 2.14 Automatic hours (cron)
+
+Auto hours open the warung at 10.00 WIB and close it at 17.00 WIB every day, on by default (ADR-0015). The schedule is two Cloudflare cron triggers in `wrangler.jsonc`; they deploy with `wrangler deploy` and the Workers Builds push to `main` (§2.6). No extra setup, token, or secret.
+
+- `0 3 * * *` UTC = 10.00 WIB opens the warung. Stock resets to available, like a manual open.
+- `0 10 * * *` UTC = 17.00 WIB closes the warung with reason “Sudah lewat jam buka” and estimate “Besok, 10.00”. Stock is preserved, like a manual close.
+- WIB is UTC+7 with no daylight saving. Convert by adding 7 hours to UTC; both boundaries are computed in `src/schedule.js`.
+- The Worker `scheduled` handler calls `runSchedule` and logs `schedule` or `schedule_error` to Worker logs.
+
+Test locally (plain `wrangler dev` does not fire cron triggers):
+
+```bash
+npx wrangler dev --test-scheduled
+curl "http://localhost:8787/__scheduled?cron=0+3+*+*+*"   # 10.00 WIB open
+curl "http://localhost:8787/__scheduled?cron=0+10+*+*+*"  # 17.00 WIB close
+```
+
+Check `/kelola`: the status card has the row “Jam otomatis 10.00–17.00”. After a scheduled write the last-update actor reads “jadwal” (`updated_by = 'schedule'`). To turn the schedule off, tap “Matikan jam otomatis”; both crons then do nothing and the operator opens and closes manually. Tap “Nyalakan jam otomatis” to resume; turning it back on clears any hold and shows toast “Jam otomatis nyala. Buka 10.00, tutup 17.00.”.
+
+What customers see when the schedule closes the warung: `Tutup · Sudah lewat jam buka` in the hero status line, and “Buka lagi: Besok, 10.00” under it and in the closure panel. Menu and prices stay visible; add buttons and checkout are disabled.
+
+Manual control always wins:
+
+- A manual close before 10.00 WIB (for example at 09.59 because the gas ran out) sets `settings.auto_hold_date` to that WIB date. The 10.00 open that day is skipped and the hold is cleared; `/kelola` explains “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.” A hold from an earlier date is stale and cleared on the next cron run.
+- A manual close at or after 10.00 WIB sets no hold, so the next morning's open runs normally.
+- Tapping “Buka warung” manually, or turning auto hours back on, clears any hold.
+
+State lives in D1 `settings`: `auto_hours` (`'1'` on, `'0'` off; missing means on) and `auto_hold_date` (`YYYY-MM-DD` WIB date or empty). `preview_urls: false` is unaffected; the triggers belong to the deployed Worker, not preview URLs.
+
+### 2.15 Print and regenerate the QR poster
+
+`public/poster.html` is a standalone A4 portrait poster (210 × 297 mm), `noindex`, and not linked from any customer page. Its QR is `public/assets/qr-pesan.svg`, which encodes the production home URL `https://mieayampbonci.ravlyr.my.id/`.
+
+To print:
+
+1. Open `https://mieayampbonci.ravlyr.my.id/poster.html` in a desktop browser (local: `http://localhost:8787/poster.html` while `wrangler dev` runs).
+2. Tap “Cetak poster” (or Ctrl/Cmd+P).
+3. Choose A4, portrait, 100% scale, no margins, and enable background graphics/color. The toolbar hides itself in print.
+4. Print, or choose “Save as PDF” to keep a copy.
+
+The brand yellow field and chili strip need color printing; the QR is black on white inside an outlined card and scans from the printed page. Scan the printed sheet once with a phone to confirm it opens the site.
+
+If the domain changes, regenerate the QR and update the printed URL:
+
+```bash
+npx --yes qrcode -t svg -e M -o public/assets/qr-pesan.svg "https://<domain>/"
+```
+
+Then update the URL text and alt text in `public/poster.html` (and the route in `wrangler.jsonc`), deploy, and reprint. The poster's hours (“Buka 10.00–17.00”) are static print: if auto hours are turned off in `/kelola`, or the hours ever change, the poster keeps showing the printed hours until you edit `public/poster.html` and reprint.
+
 ## 3. Routine operations
 
 ### 3.1 Daily open
@@ -219,6 +270,8 @@ Current files are temporary internet placeholders downloaded 2026-12-06. Replace
 3. Confirm **Buka warung** in the dialog. This sets every active component and item to available.
 4. If an ingredient is still out, toggle it off immediately after opening.
 5. Update the info banner if there is an announcement.
+
+Auto hours (default on, §2.14) do steps 2–3 at 10.00 WIB. A manual close before 10.00 WIB holds that day's open; tapping **Buka warung** manually overrides it and clears the hold.
 
 ### 3.2 During service
 
@@ -237,6 +290,8 @@ Current files are temporary internet placeholders downloaded 2026-12-06. Replace
 5. Confirm.
 
 Closing does **not** reset stock. The next open does.
+
+Auto hours close the warung at 17.00 WIB with reason “Sudah lewat jam buka” and estimate “Besok, 10.00” (§2.14). A manual close at or after 10.00 WIB leaves the next morning's open alone; a manual close before 10.00 WIB puts that day's open on hold.
 
 ### 3.4 Multi-day closure
 
@@ -367,6 +422,9 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Photo upload rejected | The client normally compresses under 2 MB and 2000 px before sending. If the server still refuses, the browser could not re-encode (old WebView) or the file was forced past the editor; re-export as JPEG/WebP and try again. |
 | Old logo still shows in the tab | Browser favicon cache; open the site in a private window or clear site data. Check that `/favicon` redirects to the current `/media/logo-...` path. |
 | Uploaded hero or QRIS does not appear | Check `config.heroUrl` / `config.qrisUrl` in `/api/v1/menu`; the page falls back to the static placeholder when the pointer is missing. Re-upload if the R2 object was deleted. |
+| Warung still closed after 10.00 WIB | Auto hours are off in `/kelola`, or a manual close before 10.00 WIB held today's open (`auto_hold_date`); open manually or tap “Nyalakan jam otomatis” (§2.14). |
+| Warung did not close at 17.00 WIB | Auto hours are off, or it was already closed. Check Worker logs for `schedule` / `schedule_error` and `triggers.crons` in `wrangler.jsonc` (§2.14). |
+| Printed poster shows old hours or URL | The poster is static print: edit `public/poster.html` and reprint; regenerate `public/assets/qr-pesan.svg` when the domain changes (§2.15). |
 
 ## 8. Security checklist
 

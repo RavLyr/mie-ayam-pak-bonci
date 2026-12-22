@@ -1,7 +1,7 @@
 # DESIGN — Mie Ayam Bakso Ceker Pak Bonci
 
 Status: Phase 1 implemented. Final direction: kunyit-yellow warung field, warm paper, ink poster. Verified at 360 px.
-Last updated: 2026-12-09.
+Last updated: 2026-12-18.
 
 ## 1. Design intent
 
@@ -342,7 +342,7 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - H1: “Mie Ayam Bakso dan Ceker Pak Bonci”, in display type. The warung name is the headline; the header only carries “Pak Bonci”.
 - Subcopy: “Selamat datang di warung Pak Bonci. Dari sini kamu bisa pesan mie ayam. Cek stok dulu, pilih menu, lalu kirim ke WhatsApp warung.”
 - CTAs: primary “Lihat menu”, secondary “Tanya warung”.
-- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis”. The dot follows the status color.
+- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis”. The dot follows the status color. Closed by auto hours reads “Tutup · Sudah lewat jam buka” with the reopen line “Buka lagi: Besok, 10.00”.
 - Reopen line under the status when closed and an estimate exists: “Buka lagi: Sabtu, 10.00”, 13 px bold ink, indented to align with the status text.
 - The last update time sits in the closure panel so the hero stays focused on the reason and the reopen time.
 - Visual: 4/3 photo, 5 px ink frame on mobile and 6 px from 900 px, 16 px radius, `8px 8px 0` offset shadow on mobile and `12px 12px 0` from 900 px. Caption “Gerobak di Singosari, Semarang.” in `--ink-soft`. If no photo, the bowl illustration.
@@ -464,10 +464,12 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 
 - White panel with a 4 px left border: green when open, chili when closed.
 - State: “Warung buka” / “Warung tutup” in 28 px.
-- Subline: “Diperbarui 5 menit lalu oleh admin.” Use the actual actor: `admin` → “admin”, `system`/`menu-sync` → “sistem”, `bot` → “bot”.
+- Subline: “Diperbarui 5 menit lalu oleh admin.” Use the actual actor: `admin` → “admin”, `schedule` → “jadwal”, `system`/`menu-sync` → “sistem”, `bot` → “bot”.
 - When closed: reason, note, reopen estimate.
 - Primary: “Tutup warung” (danger) or “Buka warung” (primary).
 - Secondary: “Ubah info tutup” when closed.
+- Schedule row (ADR-0015), inside the status card below the status detail: title “Jam otomatis 10.00–17.00” and toggle button “Matikan jam otomatis” / “Nyalakan jam otomatis” (`btn-lg`, ≥ 56 px, ghost). Note line under the title: auto off → “Warung cuma buka dan tutup kalau kamu tekan sendiri.”; auto on, store closed, and the hold date is today → “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.”; otherwise → “Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.”
+- Toggling shows toast “Jam otomatis nyala. Buka 10.00, tutup 17.00.” or “Jam otomatis dimatikan.”, with “Gagal mengubah jam otomatis. Coba lagi.” on failure. No confirmation dialog: the toggle is reversible.
 - All-sold-out warning: “Semua menu habis. Sebaiknya tutup warung.”
 
 **Kontak warung card (ADR-0011)**
@@ -574,6 +576,20 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - “Mungkin tautannya salah atau halaman sudah dipindah.”
 - “Kembali ke menu” primary.
 
+### 6.6 QR poster `/poster.html`
+
+A standalone, print-only A4 portrait (210 × 297 mm) page, `noindex`, not linked from any customer page. It is not part of the app shell: no header, status pill, or cart. It carries its own stylesheet `/assets/poster.css` and a small external `/assets/poster.js` (CSP-safe, no inline handler) whose only job is wiring “Cetak poster” to `window.print()`. Tokens match the site: paper `#FFF8E8`, ink `#171310`, ink-soft `#4A4038`, brand `#F2B705`, chili `#C62828`, white, plus the self-hosted Archivo Black + Plus Jakarta Sans fonts.
+
+- Toolbar above the sheet on screen only: “Poster QR ukuran A4. Cetak dengan warna, skala 100%.” and button “Cetak poster” (48 px). Hidden in print.
+- Sheet: 210 × 297 mm, `--paper` fill, screen-only shadow; `--chili` 5 mm strip across the top; inner padding 14 mm 18 mm 0.
+- Eyebrow: “Mie Ayam Bakso dan Ceker Pak Bonci”, uppercase, 4.2 mm, 800 weight, tracking 0.08em, with a 14 mm ink rule before it.
+- H1: “Pesan online”, the largest element on the sheet (the poster hangs on the gerobak and is read from a distance), Archivo Black, uppercase, 32 mm, two lines, line-height 0.9, centered.
+- Under the H1: “bisa lewat QR ini”, centered, 8.4 mm, 800 weight, “QR ini” in `--chili`.
+- QR card centered below: white card, 0.9 mm ink outline, 4 mm radius, 6 mm padding, hard shadow `3.2mm 3.2mm 0 var(--ink)`; QR image `/assets/qr-pesan.svg` at 104 × 104 mm.
+- Under the card: helper line “Scan, pilih menu, lalu kirim pesanan ke WhatsApp.” centered, 4.8 mm, 600 weight; below it the URL `mieayampbonci.ravlyr.my.id` in 4.2 mm ink-soft.
+- Bottom band, full bleed to the page edges: `--brand` fill with a 1 mm ink top rule, padding 7 mm 18 mm 8 mm. Left: “Buka 10.00–17.00” in display type, 9 mm. Right: “Ambil di warung” 4.4 mm 800 weight, with small “Makan di tempat juga bisa” 3.6 mm ink-soft.
+- Print: `@page { size: A4 portrait; margin: 0; }`, exact color (`print-color-adjust: exact`), toolbar hidden, sheet margin and shadow removed, one page. The printed hours are static; they do not read D1 (ADR-0015).
+
 ## 7. State design
 
 | State | Customer | Operator |
@@ -653,6 +669,17 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 | Admin save contact | “Simpan kontak” |
 | Admin save | “Simpan info” |
 | Admin undo | “Urungkan” |
+| Auto hours title | “Jam otomatis 10.00–17.00” |
+| Auto hours on button | “Matikan jam otomatis” |
+| Auto hours off button | “Nyalakan jam otomatis” |
+| Auto hours off note | “Warung cuma buka dan tutup kalau kamu tekan sendiri.” |
+| Auto hours hold note | “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.” |
+| Auto hours default note | “Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.” |
+| Auto hours on toast | “Jam otomatis nyala. Buka 10.00, tutup 17.00.” |
+| Auto hours off toast | “Jam otomatis dimatikan.” |
+| Auto hours failure toast | “Gagal mengubah jam otomatis. Coba lagi.” |
+| Scheduled close reason | “Sudah lewat jam buka” |
+| Scheduled close estimate | “Besok, 10.00” |
 | Session expired | “Sesi berakhir. Masuk lagi.” |
 | Generic error | “Ada masalah. Coba lagi.” |
 
@@ -703,6 +730,7 @@ See `docs/SPEC.md` §12 for the exact templates.
 | QRIS | R2 `qris-<version>.ext`, served at `/media/*`; static fallback `public/assets/qris.png` | Real QRIS image, high contrast, at least 600×600, never a fake QR. Upload in `/kelola`. |
 | Logo / favicon | R2 `logo-<version>.ext` via `GET /favicon`; static fallback `public/assets/favicon.svg` | Square 1:1, at least 512×512, simple mark that reads at 16 px. Upload in `/kelola`; replaces the PB monogram in the header. Fallback is the PB monogram: ink square, yellow letters, `public/assets/favicon.svg`. |
 | Fonts | `public/assets/fonts/` | Self-hosted Archivo Black + Plus Jakarta Sans woff2. |
+| QR poster | `public/poster.html` + `public/assets/poster.css` + `public/assets/poster.js` + `public/assets/qr-pesan.svg` | A4 portrait print page (`noindex`, not linked from customer pages); SVG QR encodes the production home URL `https://mieayampbonci.ravlyr.my.id/`. See §6.6 and ADR-0015. |
 
 If the hero photo or a menu photo is missing or fails to load, the fallback illustration must look intentional. Do not show a broken image icon. Temporary internet photos must be replaced before launch.
 
@@ -737,6 +765,8 @@ If the hero photo or a menu photo is missing or fails to load, the fallback illu
 - [ ] Checkout: name/type/note validation, error messages, WA fallback.
 - [ ] Ticket: code readable, items scannable, print styles.
 - [ ] `/kelola`: 56 px rows, switch states, impact text, undo toast.
+- [ ] Auto hours row: title/button/note states, actor “jadwal” after a scheduled action, toast copy.
+- [ ] Poster `/poster.html`: one A4 page, toolbar hidden in print, QR scannable, colors intact at 100% scale.
 - [ ] Close/open dialogs: consequence copy, cancel path.
 - [ ] PIN setup/login: error states, rate-limit message, 7-day session.
 - [ ] Info banner: 80-char limit, wraps cleanly.

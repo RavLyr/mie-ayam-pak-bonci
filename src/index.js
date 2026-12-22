@@ -5,6 +5,7 @@ import { handleApi } from './api.js';
 import { getSettings } from './db.js';
 import { applySecurityHeaders } from './http.js';
 import { serveMedia } from './media.js';
+import { runSchedule } from './schedule.js';
 
 export default {
   async fetch(request, env) {
@@ -31,6 +32,20 @@ export default {
 
     const response = await env.ASSETS.fetch(request);
     return applySecurityHeaders(response, url);
+  },
+
+  // Cron triggers: 03:00 UTC opens, 10:00 UTC closes (10:00 and 17:00 WIB).
+  // See src/schedule.js and ADR-0015.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      runSchedule(env, event.cron, new Date(event.scheduledTime))
+        .then((result) => {
+          console.log('schedule', event.cron, JSON.stringify(result));
+        })
+        .catch((problem) => {
+          console.error('schedule_error', event.cron, problem && problem.message);
+        })
+    );
   }
 };
 

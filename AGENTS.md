@@ -56,7 +56,9 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - The app never reads, decodes, encodes, or uploads the payment screenshot. Do not reintroduce a file input, a canvas re-encode, a share-sheet call, an upload route, an R2 object, or a D1 column for it.
 - The payment step holds the next action for 5 seconds (ADR-0014). It is pacing, not verification. Do not turn it into a payment check.
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
-- Opening the warung resets all stock to available. Closing does not reset stock. Do not add automatic open/close schedules.
+- Auto hours are on by default via Cloudflare cron (`wrangler.jsonc` `triggers.crons`, `src/schedule.js`): `0 3 * * *` UTC opens at 10.00 WIB and `0 10 * * *` UTC closes at 17.00 WIB with reason `Sudah lewat jam buka` and estimate `Besok, 10.00` (ADR-0015). Both write actor `schedule` (rendered “jadwal”). Opening resets all stock to available; closing preserves stock.
+- Manual control always wins (ADR-0015): a manual close before 10.00 WIB sets `auto_hold_date` and skips that day's automatic open; a manual close at or after 10.00 WIB sets no hold; a manual open and turning auto back on clear the hold; turning auto off makes both crons no-ops. Do not add fixed weekly schedules or holiday calendars.
+- `/poster.html` is a print-only A4 page (`noindex`, not linked from customer pages) whose QR (`/assets/qr-pesan.svg`) encodes the production home URL.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
 - `/kelola` edits item content (name, description, price, category) and item visibility, uploads photos to R2 (`MEDIA` bucket, served from `/media/*`), and edits the pickup address and WhatsApp number stored in D1 `settings` (ADR-0011). Component definitions and links stay code-owned in `menu.json` + sync, except links set in the editor form. Menu sync must never overwrite operator-edited content or availability (ADR-0010).
 - The payment screenshot lives only on the customer's phone. The app has no code path that touches the file.
@@ -94,17 +96,19 @@ package.json
 migrations/
   0001_init.sql
 src/
-  index.js        Worker entry: /api/* -> API, everything else -> ASSETS
+  index.js        Worker entry: /api/* -> API, everything else -> ASSETS; scheduled() cron handler
   api.js          Router and request validation
   auth.js         PIN hash, session cookie, rate limit
   db.js           D1 queries and availability computation
   config.js       Public config and placeholder detection
   http.js         JSON responses, errors, body parsing, origin check
+  schedule.js     Auto hours: cron -> open/close at 10.00 / 17.00 WIB (ADR-0015)
 public/
   index.html      Customer menu + cart
   kelola.html     Operator dashboard
   tiket.html      Customer order ticket
   bayar.html      Static QRIS / payment instructions
+  poster.html     A4 QR poster (print-only, noindex, not linked from customer pages)
   404.html
   assets/
     app.css
@@ -118,6 +122,9 @@ public/
     bowl.svg
     qris.png
     favicon.svg
+    qr-pesan.svg    QR for the poster, encodes the production home URL
+    poster.css      Poster print styles
+    poster.js       Print button wiring
     fonts/
 scripts/
   menu-sync.mjs
@@ -148,7 +155,8 @@ npm run check          # syntax check
 - `menu_items.is_active` / `components.is_active` mean “exists in the menu”; they are not daily stock.
 - An item is sellable when `is_active = 1`, `is_available = 1`, and every required component is available.
 - Optional components never block an item. Sayur is optional for all mie.
-- Every status/stock write sets `updated_at` and `updated_by` (`system`, `admin`, `menu-sync`, later `bot`).
+- Every status/stock write sets `updated_at` and `updated_by` (`system`, `admin`, `menu-sync`, `schedule`, later `bot`).
+- Auto-hours state lives in `settings`: `auto_hours` (`'1'`/`'0'`; missing means on) and `auto_hold_date` (WIB date or empty string), managed by `/kelola` and the cron, not hand-edited (ADR-0015).
 - `menu.json` is the source of truth for structure (components, links, add-on flags, sort order) and the seed for item content. D1 is the runtime source of truth for item content (edited in `/kelola`), availability, store status, and contact details (`stall_address`, `wa_number` in `settings`, which override deployment config once saved). Photos uploaded in `/kelola` live in R2 (`MEDIA`, `/media/*`); the files under `/assets/menu/` are fallback placeholders only.
 - Customer pages contain no link to `/kelola`. The operator opens `/kelola` directly; customer and admin surfaces stay separate.
 - Order codes are client-generated, 4 characters, and never stored server-side.
@@ -182,4 +190,4 @@ npm run check          # syntax check
 - `task.md` — implementation sequence and breakdown; derived from SPEC, never overrides it.
 - `docs/DESIGN.md` — how it looks and feels, components, page layouts, copy.
 - `docs/OPERATIONS.md` — how to deploy, configure, update the menu, recover.
-- `docs/adr/0001`–`0008` — why the architecture is what it is.
+- `docs/adr/0001`–`0015` — why the architecture is what it is.

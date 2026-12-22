@@ -245,13 +245,15 @@ export async function getPublicMenu(db) {
 }
 
 export async function getAdminState(db, env) {
-  const [store, componentRows, rawItems, contact, media] = await Promise.all([
-    getStore(db),
-    listActiveComponents(db),
-    loadItems(db),
-    getContactSettings(db),
-    getMediaSettings(db)
-  ]);
+  const [store, componentRows, rawItems, contact, media, scheduleSettings] =
+    await Promise.all([
+      getStore(db),
+      listActiveComponents(db),
+      loadItems(db),
+      getContactSettings(db),
+      getMediaSettings(db),
+      getSettings(db, ['auto_hours', 'auto_hold_date'])
+    ]);
 
   const items = rawItems.map(adminItem);
   const components = componentRows.map((row) => ({
@@ -268,7 +270,13 @@ export async function getAdminState(db, env) {
     items,
     meta: computeMeta(store, items),
     config: getPublicConfig(env, contact, media),
-    contact
+    contact,
+    // Auto hours default to on (ADR-0015). `holdDate` is the WIB day whose
+    // 10.00 open a manual close is holding; it is informational for /kelola.
+    schedule: {
+      auto: scheduleSettings.auto_hours !== '0',
+      holdDate: scheduleSettings.auto_hold_date || null
+    }
   };
 }
 
@@ -352,35 +360,37 @@ export async function getEditorState(db, env) {
   return { ...base, components, items };
 }
 
-export async function openStore(db, now) {
+// `by` is the actor written to updated_by. The operator is 'admin'; the
+// cron job that opens and closes on a schedule is 'schedule' (ADR-0015).
+export async function openStore(db, now, by = 'admin') {
   await db.batch([
     db.prepare(
       `UPDATE store_status
        SET is_open = 1, closure_reason = NULL, closure_note = NULL, reopen_estimate = NULL,
-           updated_at = ?, updated_by = 'admin'
+           updated_at = ?, updated_by = ?
        WHERE id = 1`
-    ).bind(now),
+    ).bind(now, by),
     db.prepare(
       `UPDATE components
-       SET is_available = 1, updated_at = ?, updated_by = 'admin'
+       SET is_available = 1, updated_at = ?, updated_by = ?
        WHERE is_active = 1`
-    ).bind(now),
+    ).bind(now, by),
     db.prepare(
       `UPDATE menu_items
-       SET is_available = 1, updated_at = ?, updated_by = 'admin'
+       SET is_available = 1, updated_at = ?, updated_by = ?
        WHERE is_active = 1`
-    ).bind(now)
+    ).bind(now, by)
   ]);
 }
 
-export async function closeStore(db, fields, now) {
+export async function closeStore(db, fields, now, by = 'admin') {
   await db.prepare(
     `UPDATE store_status
      SET is_open = 0, closure_reason = ?, closure_note = ?, reopen_estimate = ?,
-         updated_at = ?, updated_by = 'admin'
+         updated_at = ?, updated_by = ?
      WHERE id = 1`
   )
-    .bind(fields.reason, fields.note ?? null, fields.reopenEstimate ?? null, now)
+    .bind(fields.reason, fields.note ?? null, fields.reopenEstimate ?? null, now, by)
     .run();
 }
 

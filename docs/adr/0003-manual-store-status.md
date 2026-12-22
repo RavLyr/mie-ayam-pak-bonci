@@ -1,6 +1,6 @@
 # ADR-0003: Manual store status, no automatic schedule
 
-- Status: Accepted
+- Status: Accepted; superseded in part by [ADR-0015](0015-auto-hours-and-qr-poster.md) (opt-out auto hours 10.00–17.00 WIB). The rest of this ADR stands.
 - Date: 2026-12-05
 - Deciders: Owner
 - Related: `docs/SPEC.md` §7, `docs/DESIGN.md` §6.1

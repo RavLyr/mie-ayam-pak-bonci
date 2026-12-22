@@ -36,6 +36,7 @@ import {
   setupPin
 } from './auth.js';
 import { checkOrigin, error, httpError, json, readJson } from './http.js';
+import { holdDateForManualClose } from './schedule.js';
 import {
   MAX_IMAGE_BYTES,
   deleteMedia,
@@ -153,7 +154,10 @@ async function handleAdmin(request, env, path) {
   }
 
   if (path === '/store/open' && request.method === 'POST') {
-    await openStore(env.DB, new Date().toISOString());
+    const now = new Date();
+    await openStore(env.DB, now.toISOString());
+    // An explicit open clears any hold left by an earlier manual close.
+    await saveSetting(env.DB, 'auto_hold_date', '', now.toISOString());
     return json(await getAdminState(env.DB, env));
   }
 
@@ -178,6 +182,7 @@ async function handleAdmin(request, env, path) {
       return error('invalid_estimate', 'Perkiraan buka maksimal 60 karakter.', 400);
     }
 
+    const now = new Date();
     await closeStore(
       env.DB,
       {
@@ -185,8 +190,30 @@ async function handleAdmin(request, env, path) {
         note: note || null,
         reopenEstimate: reopenEstimate || null
       },
-      new Date().toISOString()
+      now.toISOString()
     );
+    // Closing before 10.00 holds that day's automatic open (ADR-0015).
+    await saveSetting(
+      env.DB,
+      'auto_hold_date',
+      holdDateForManualClose(now) || '',
+      now.toISOString()
+    );
+    return json(await getAdminState(env.DB, env));
+  }
+
+  // Auto hours toggle (ADR-0015). On by default; the cron does nothing while
+  // this is off, and the operator keeps full manual control either way.
+  if (path === '/store/schedule' && request.method === 'PATCH') {
+    const body = await readJson(request);
+    if (typeof body.auto !== 'boolean') {
+      return error('invalid_auto', 'Nilai jam otomatis harus true atau false.', 400);
+    }
+    const now = new Date().toISOString();
+    await saveSetting(env.DB, 'auto_hours', body.auto ? '1' : '0', now);
+    if (body.auto) {
+      await saveSetting(env.DB, 'auto_hold_date', '', now);
+    }
     return json(await getAdminState(env.DB, env));
   }
 

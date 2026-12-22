@@ -61,6 +61,7 @@ function wireEvents() {
     else $('open-dialog')?.showModal();
   });
   $('edit-close')?.addEventListener('click', openCloseDialog);
+  $('toggle-schedule')?.addEventListener('click', toggleSchedule);
 
   $('open-confirm')?.addEventListener('click', confirmOpen);
   $('open-cancel')?.addEventListener('click', () => $('open-dialog')?.close());
@@ -360,6 +361,64 @@ function renderStatus() {
   }
 
   $('soldout-warning').hidden = !state.meta.allSoldOut;
+  renderSchedule();
+}
+
+// Auto hours (ADR-0015). The times are fixed in the Worker cron; this row
+// only turns the schedule on or off and explains what it will do next.
+function renderSchedule() {
+  const button = $('toggle-schedule');
+  const note = $('schedule-note');
+  if (!button || !note) return;
+
+  const schedule = state.schedule || { auto: true, holdDate: null };
+  const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  button.textContent = schedule.auto
+    ? 'Matikan jam otomatis'
+    : 'Nyalakan jam otomatis';
+
+  if (!schedule.auto) {
+    note.textContent = 'Warung cuma buka dan tutup kalau kamu tekan sendiri.';
+  } else if (!state.store.isOpen && schedule.holdDate === today) {
+    note.textContent =
+      'Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.';
+  } else {
+    note.textContent =
+      'Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.';
+  }
+}
+
+async function toggleSchedule() {
+  if (!state) return;
+  const button = $('toggle-schedule');
+  const next = !(state.schedule && state.schedule.auto);
+
+  setBusy(button, true, 'Menyimpan…');
+  try {
+    const fresh = await mutate(() =>
+      api('/store/schedule', {
+        method: 'PATCH',
+        body: JSON.stringify({ auto: next })
+      })
+    );
+    state = fresh;
+    render();
+    toast(
+      next
+        ? 'Jam otomatis nyala. Buka 10.00, tutup 17.00.'
+        : 'Jam otomatis dimatikan.'
+    );
+  } catch (problem) {
+    if (!isAuthProblem(problem)) {
+      toast(problem.message || 'Gagal mengubah jam otomatis. Coba lagi.');
+    }
+  } finally {
+    setBusy(button, false);
+    // setBusy restores the label it saved before the request, which is stale
+    // after a successful flip; redraw the row so the button matches state.
+    renderSchedule();
+  }
 }
 
 function renderSetupWarning() {

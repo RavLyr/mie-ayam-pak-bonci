@@ -1,0 +1,238 @@
+/* Poster QR A4 (ADR-0015). Buka di browser lalu Cetak / Simpan PDF.
+   Ukuran dalam mm supaya hasil cetak sama persis dengan yang terlihat. */
+@font-face {
+  font-family: 'Archivo Black';
+  src: url('/assets/fonts/archivo-black-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/assets/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --paper: #fff8e8;
+  --ink: #171310;
+  --ink-soft: #4a4038;
+  --brand: #f2b705;
+  --chili: #c62828;
+  --white: #ffffff;
+  --font-display: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  padding: 10mm 0 14mm;
+  background: #d9d2c4;
+  font-family: var(--font-body);
+  color: var(--ink);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.toolbar {
+  width: 210mm;
+  margin: 0 auto 6mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toolbar span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.toolbar button {
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 6mm 18mm rgba(23, 19, 16, 0.28);
+}
+
+/* Full-bleed chili strip at the top, like the hero rule on the site. */
+.sheet::before {
+  content: '';
+  display: block;
+  flex: none;
+  height: 5mm;
+  background: var(--chili);
+}
+
+.sheet-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14mm 18mm 0;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  font-size: 4.2mm;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: '';
+  flex: none;
+  width: 14mm;
+  height: 1.2mm;
+  background: var(--ink);
+}
+
+/* "Pesan online" is the one thing readable from across the road, because
+   the sheet ends up taped to the gerobak (ADR-0015). */
+h1 {
+  margin: 5mm 0 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 32mm;
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.qr-block {
+  display: flex;
+  justify-content: center;
+  margin-top: 9mm;
+}
+
+.qr-card {
+  padding: 6mm;
+  border: 0.9mm solid var(--ink);
+  border-radius: 4mm;
+  background: var(--white);
+  box-shadow: 3.2mm 3.2mm 0 var(--ink);
+}
+
+.qr-card img {
+  display: block;
+  width: 104mm;
+  height: 104mm;
+}
+
+.cta {
+  margin: 6mm 0 0;
+  text-align: center;
+  font-size: 8.4mm;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cta strong {
+  color: var(--chili);
+}
+
+.cta-sub {
+  margin: 7mm 0 0;
+  text-align: center;
+  font-size: 4.8mm;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.url {
+  margin: 4mm 0 0;
+  text-align: center;
+  font-size: 4.2mm;
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: 0.01em;
+}
+
+/* Bottom band: the hours and the pickup rule, full bleed to the edges. */
+.band {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  margin-top: auto;
+  padding: 7mm 18mm 8mm;
+  border-top: 1mm solid var(--ink);
+  background: var(--brand);
+}
+
+.band-hours {
+  font-family: var(--font-display);
+  font-size: 9mm;
+  line-height: 1.05;
+}
+
+.band-note {
+  max-width: 70mm;
+  text-align: right;
+  font-size: 4.4mm;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.band-note small {
+  display: block;
+  margin-top: 1mm;
+  font-size: 3.6mm;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  body {
+    padding: 0;
+    background: var(--paper);
+  }
+
+  .toolbar {
+    display: none;
+  }
+
+  .sheet {
+    margin: 0;
+    box-shadow: none;
+    page-break-after: avoid;
+  }
+}

@@ -1,7 +1,7 @@
 # SPEC — Mie Ayam Bakso Ceker Pak Bonci
 
 Status: Phase 1 implemented. Verified locally; deploy pending real values.
-Last updated: 2026-12-07.
+Last updated: 2026-12-18.
 
 ## 1. Summary
 
@@ -13,7 +13,7 @@ A mobile-first web app for a small street-food warung in Indonesia. It answers t
 
 Customers build a cart, pay by static QRIS, and send one structured WhatsApp message, then attach the payment screenshot in the same chat. Everyone picks up at the warung and gives their name. The warung confirms availability and the final total in WhatsApp. Cash and dine-in are walk-in only. There is no payment gateway and no order database.
 
-The operator uses `/kelola` to open/close the warung, announce temporary closures, and toggle component-level stock. The main cook does not use a smartphone; the operator (son first, then mother) acts as the dispatcher.
+The operator uses `/kelola` to open/close the warung, announce temporary closures, and toggle component-level stock. Auto hours also open the warung at 10.00 WIB and close it at 17.00 WIB by default; the operator can turn them off or override them at any time (ADR-0015). The main cook does not use a smartphone; the operator (son first, then mother) acts as the dispatcher.
 
 ## 2. Goals
 
@@ -32,8 +32,8 @@ The operator uses `/kelola` to open/close the warung, announce temporary closure
 - No customer accounts, login, order history, or loyalty.
 - No orders table, order lifecycle, kitchen display, or reservations.
 - No integer stock counts or automatic stock decrement.
-- No automatic open/close schedule.
-- No microservices, Redis, queues, cron jobs, or complex RBAC.
+- No fixed weekly schedule, holiday calendar, or non-overridable timer. Auto hours (10.00–17.00 WIB) are opt-out and the operator can always override them (ADR-0015).
+- No microservices, Redis, queues, or complex RBAC; only the two daily cron triggers for auto hours (ADR-0015).
 - No analytics dashboard.
 - No customer phone number, street address, bank account, or full name.
 - No dine-in checkout or table numbers.
@@ -64,6 +64,8 @@ The operator uses `/kelola` to open/close the warung, announce temporary closure
 | Dine-in | Walk-in only. Not part of online checkout. |
 | Ticket | Customer-facing page showing the order code, items, and total to show at the warung. |
 | Info banner | One optional 80-character announcement shown above the menu, even when open. |
+| Auto hours | Automatic open at 10.00 WIB and close at 17.00 WIB via Cloudflare cron; on by default and toggleable in `/kelola` (ADR-0015). |
+| Hold | A manual close before 10.00 WIB skips that same day's automatic open. |
 
 ## 6. Menu and stock model
 
@@ -181,13 +183,13 @@ Shape of `menu.json`:
 
 | Field | Type | Rules |
 |---|---|---|
-| `is_open` | boolean | Manual only. Default closed. |
-| `closure_reason` | text | Required when closed by the operator. One of: `Bahan habis`, `Istirahat`, `Acara keluarga`, `Lainnya`. Null only in the initial seeded state. |
-| `closure_note` | text | Optional, max 120 chars. Required when reason is `Lainnya`. |
-| `reopen_estimate` | text | Optional, max 60 chars. Free text, e.g. “Besok pagi, sekitar jam 10”. |
+| `is_open` | boolean | Set by the operator or by auto hours (actor `schedule`). Default closed. See §7.2 and ADR-0015. |
+| `closure_reason` | text | Required when closed by the operator: `Bahan habis`, `Istirahat`, `Acara keluarga`, `Lainnya`. Auto hours set `Sudah lewat jam buka`. Null only in the initial seeded state. |
+| `closure_note` | text | Optional, max 120 chars. Required when reason is `Lainnya`. Auto hours set null. |
+| `reopen_estimate` | text | Optional, max 60 chars. Free text, e.g. “Besok pagi, sekitar jam 10”. Auto hours set `Besok, 10.00`. |
 | `info` | text | Optional, max 80 chars. Shown as a banner even when open. Separate from closure. |
 | `updated_at` | ISO timestamp | Set on every status/stock/info write. |
-| `updated_by` | text | `system`, `admin`, later `bot`. |
+| `updated_by` | text | `system`, `admin`, `schedule`, later `bot`. |
 
 ### 7.2 Transitions
 
@@ -200,7 +202,9 @@ Shape of `menu.json`:
   - Clear `closure_reason`, `closure_note`, `reopen_estimate`.
   - Set every active component and active menu item to `is_available = 1`.
   - Set `updated_at` and `updated_by = 'admin'` on every changed row and on `store_status`.
+  - Clear any auto-hours hold (`settings.auto_hold_date` empty).
 - `info` is not cleared automatically. The operator can clear it separately.
+- The same writes run when auto hours open the warung at 10.00 WIB, with `updated_by = 'schedule'` (ADR-0015).
 
 **Close**
 
@@ -211,6 +215,7 @@ Shape of `menu.json`:
   - Save reason, note, estimate.
   - Do **not** reset stock.
   - Set `updated_at`, `updated_by = 'admin'`.
+  - If the close happens before 10.00 WIB, set `settings.auto_hold_date` to that WIB date (ADR-0015).
 
 **Info**
 
@@ -218,6 +223,16 @@ Shape of `menu.json`:
 - Max 80 chars.
 - Empty value clears the banner.
 - Does not change `is_open`.
+
+**Auto hours (ADR-0015)**
+
+- On by default: `settings.auto_hours` missing or not `'0'`. Toggled in `/kelola` via `PATCH /api/v1/admin/store/schedule`; turning auto back on clears any hold.
+- Two Cloudflare cron triggers in `wrangler.jsonc` (`src/schedule.js`): `0 3 * * *` = 10.00 WIB open, `0 10 * * *` = 17.00 WIB close. WIB is UTC+7 with no DST; both boundaries are plain arithmetic on the UTC timestamp.
+- The Worker `scheduled(event, env, ctx)` handler calls `runSchedule` and logs `schedule` or `schedule_error`.
+- Open cron: does nothing while auto is off; skips if the day is held; no-op if already open; otherwise opens with actor `schedule` — clears the closure fields, resets every active component and active item to available, and sets `updated_at` / `updated_by = 'schedule'` on each changed row.
+- Close cron: does nothing while auto is off; no-op if already closed; otherwise closes with actor `schedule`, `closure_reason = 'Sudah lewat jam buka'`, `closure_note = null`, `reopen_estimate = 'Besok, 10.00'`. Stock is preserved, exactly like a manual close.
+- Manual control always wins. A manual open (`POST /api/v1/admin/store/open`) clears any hold. A manual close before 10.00 WIB sets `settings.auto_hold_date` to that WIB date (`YYYY-MM-DD`); the 10.00 open for that same WIB date is skipped and the hold is cleared. A manual close at or after 10.00 WIB sets no hold. A hold whose date is not today is stale and is cleared on the next cron run.
+- With auto off, both crons do nothing; the operator opens and closes manually as before.
 
 ### 7.3 Display rules
 
@@ -229,6 +244,7 @@ Shape of `menu.json`:
   - The human reason is shown in the hero status line and the closure panel: the note when the reason is `Lainnya`, otherwise the reason label plus the note when present. The raw `Lainnya` label is never shown to customers on its own.
   - The reopen estimate is shown as “Buka lagi: …” under the hero status line and in the closure panel.
   - A “Tanya warung” WhatsApp link is available.
+- When closed by auto hours: the status line and closure panel show `Sudah lewat jam buka` and `Buka lagi: Besok, 10.00`; the hero status line reads `Tutup · Sudah lewat jam buka`.
 - When open but all items are unavailable:
   - Show “Semua menu habis”.
   - Disable checkout.
@@ -396,9 +412,11 @@ The dashboard contains five cards:
 
 1. **Status warung**
    - Big state: “Warung buka” or “Warung tutup”.
-   - Last update time and actor.
+   - Last update time and actor (`admin`; `schedule` renders as “jadwal”; `bot`; `system`/`menu-sync` as “sistem”).
    - Primary button: “Tutup warung” or “Buka warung”.
    - When closed: reason, note, reopen estimate.
+   - Schedule row (ADR-0015): title “Jam otomatis 10.00–17.00”; toggle button “Matikan jam otomatis” / “Nyalakan jam otomatis” (`btn-lg`, ≥ 56 px). Note line: auto off → “Warung cuma buka dan tutup kalau kamu tekan sendiri.”; auto on, closed, and the hold date is today → “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.”; otherwise → “Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.”
+   - Toggling calls `PATCH /api/v1/admin/store/schedule` and shows toast “Jam otomatis nyala. Buka 10.00, tutup 17.00.” or “Jam otomatis dimatikan.”; on failure “Gagal mengubah jam otomatis. Coba lagi.” No confirmation dialog: the toggle is reversible.
 2. **Kontak warung** (ADR-0011)
    - Address textarea, max 160 chars, prefilled with the stored value or the deployment default.
    - WhatsApp number input. Accepts `08…`, `62…`, `+62 …`, or `8…`, and is saved as `62…` digits.
@@ -493,7 +511,7 @@ Structural changes (components, links, add-on flag) still go through
 | `is_active` | INTEGER 0/1 | Exists in current menu |
 | `sort_order` | INTEGER | Display order |
 | `updated_at` | TEXT | ISO timestamp |
-| `updated_by` | TEXT | `system`, `admin`, `menu-sync`, later `bot` |
+| `updated_by` | TEXT | `system`, `admin`, `menu-sync`, `schedule`, later `bot` |
 
 **`menu_items`**
 
@@ -526,7 +544,7 @@ Structural changes (components, links, add-on flag) still go through
 | Column | Type | Notes |
 |---|---|---|
 | `id` | INTEGER PK | Always 1 |
-| `is_open` | INTEGER 0/1 | Manual |
+| `is_open` | INTEGER 0/1 | Operator or auto hours (`schedule`, ADR-0015) |
 | `closure_reason` | TEXT | Chip value |
 | `closure_note` | TEXT | Optional |
 | `reopen_estimate` | TEXT | Optional free text |
@@ -540,13 +558,15 @@ The migration seeds this row with `id = 1`, `is_open = 0`, null closure fields, 
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret`, `stall_address`, `wa_number`, `hero_url`, `qris_url`, `logo_url` |
+| `key` | TEXT PK | `pin_hash`, `pin_salt`, `pin_iterations`, `pin_updated_at`, `session_secret`, `stall_address`, `wa_number`, `hero_url`, `qris_url`, `logo_url`, `auto_hours`, `auto_hold_date` |
 | `value` | TEXT | Stored value |
 | `updated_at` | TEXT | ISO timestamp |
 
 `stall_address` and `wa_number` hold the contact details the operator edits in `/kelola` (ADR-0011). A missing row means “not edited yet”, so deployment config (`STALL_ADDRESS`, `WA_NUMBER` in `wrangler.jsonc`) is used. A stored empty string is an explicit empty value: the public config reports it as unconfigured instead of falling back, so clearing the field actually removes the address or number. `wa_number` is normalized to `62…` digits before storage; `stall_address` is trimmed and collapsed to single spaces, max 160 characters.
 
 `hero_url`, `qris_url`, and `logo_url` hold the current versioned R2 paths (`/media/hero-<version>.<ext>`, and so on) written by the `/kelola` upload slots (ADR-0010). A missing row means no upload yet, so the pages use the static files in `public/assets/`. The values are validated as same-origin `/media/` paths before they enter the public config.
+
+`auto_hours` holds `'1'` or `'0'`; a missing row means on (default on). `auto_hold_date` holds a WIB calendar date (`YYYY-MM-DD`) or an empty string: the day whose 10.00 WIB automatic open is held by an earlier manual close (ADR-0015).
 
 **`login_attempts`**
 
@@ -652,8 +672,9 @@ All admin endpoints except `session`, `setup`, `login`, and `logout` require a v
 | POST | `/admin/login` | `{ pin }` | Session cookie; 401 bad PIN; 429 locked |
 | POST | `/admin/logout` | — | Clears cookie and revokes all sessions |
 | GET | `/admin/state` | — | Full admin state + config |
-| POST | `/admin/store/open` | — | Resets stock, opens store, returns state |
-| POST | `/admin/store/close` | `{ reason, note, reopenEstimate }` | Closes store, returns state |
+| POST | `/admin/store/open` | — | Resets stock, opens store, clears any auto-hours hold, returns state |
+| POST | `/admin/store/close` | `{ reason, note, reopenEstimate }` | Closes store; sets a hold if before 10.00 WIB; returns state |
+| PATCH | `/admin/store/schedule` | `{ auto: boolean }` | Turns auto hours on/off (clears any hold when turning on), returns state; 400 `invalid_auto` when `auto` is not boolean |
 | PATCH | `/admin/store/info` | `{ info }` | Updates banner, returns state |
 | PATCH | `/admin/store/contact` | `{ stallAddress, waNumber }` | Saves D1 contact details, returns state; 400 on address > 160 chars or an invalid number |
 | PATCH | `/admin/components/:id` | `{ available: boolean }` | Toggles component, returns state |
@@ -698,11 +719,12 @@ Admin state shape:
   ],
   "meta": { "allSoldOut": false, "openForOrders": false },
   "config": { "...": "same as public config" },
-  "contact": { "stallAddress": "Jl. …", "waNumber": "62812…" }
+  "contact": { "stallAddress": "Jl. …", "waNumber": "62812…" },
+  "schedule": { "auto": true, "holdDate": null }
 }
 ```
 
-The admin state returns active components and items in `sort_order`. `isAvailable` is the raw row value; `available` is the computed sellability. `config` matches the public config. `contact` repeats the raw stored values (`null` when the operator has never saved contact details) so `/kelola` can prefill the form without guessing.
+The admin state returns active components and items in `sort_order`. `isAvailable` is the raw row value; `available` is the computed sellability. `config` matches the public config. `contact` repeats the raw stored values (`null` when the operator has never saved contact details) so `/kelola` can prefill the form without guessing. `schedule.auto` is false only when `auto_hours` is `'0'`; `schedule.holdDate` is the WIB date whose 10.00 open a manual close is holding, or `null` (ADR-0015).
 
 ### 11.3 Error format
 
@@ -711,6 +733,8 @@ The admin state returns active components and items in `sort_order`. `isAvailabl
 ```
 
 Status codes: 200, 400, 401, 403, 404, 409, 413, 415, 429, 500.
+
+Admin validation errors return 400 with codes such as `invalid_reason`, `invalid_note`, `invalid_estimate`, `invalid_info`, and `invalid_auto`.
 
 ### 11.4 Phase 2 planned API (not Phase 1)
 
@@ -808,6 +832,10 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 | Operator saved contacts wrong | Fix it in `/kelola` → **Kontak warung**; no deploy, no menu sync; the change is live on the next fetch. |
 | Duplicate orders | 4-char code helps the warung distinguish; no deduplication server-side. |
 | Status stale | Refreshed every 60 seconds while visible; timestamp shown; checkout always re-fetches. |
+| Auto hours on (default) | Cron opens at 10.00 WIB (resets stock) and closes at 17.00 WIB with reason “Sudah lewat jam buka” and estimate “Besok, 10.00”; actor `schedule` shown as “jadwal”. |
+| Manual close before 10.00 WIB | Holds that day's 10.00 automatic open (`auto_hold_date`); the hold is cleared on the next cron run, a manual open, or turning auto back on. |
+| Auto hours off | Both cron triggers are no-ops; the operator opens and closes manually. |
+| Scheduled close at 17.00 WIB | Store closes with stock preserved; customer page shows “Tutup · Sudah lewat jam buka” and “Buka lagi: Besok, 10.00”. |
 | PIN lost | Recovery procedure in `docs/OPERATIONS.md`; requires D1 access. |
 | Phone lost | Change PIN from another device; all old sessions invalidated. |
 | Bot misparses (Phase 2) | Phase 2a has no autonomous parsing; the user issues commands. |
@@ -854,6 +882,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 26. When closed, the customer page shows the human reason (the note when the reason is `Lainnya`), the reopen estimate when set, and the last update time; the raw `Lainnya` label is never shown by itself.
 27. The payment step shows the QRIS uploaded in `/kelola` with the estimated total and a save-image action; when no QRIS exists it says so and still lets the order continue.
 28. The payment step holds the next action for 5 seconds, then opens the warung's WhatsApp chat with the message pre-filled; the app never reads, encodes, uploads, or stores the payment screenshot, and the confirmation step names the attach step.
+29. Auto hours are on by default: the Worker opens at 10.00 WIB (resetting stock) and closes at 17.00 WIB (preserving stock) with `updated_by = 'schedule'` shown as “jadwal”; a manual close before 10.00 WIB skips that day's automatic open; manual open and close always win; `/kelola` shows “Jam otomatis 10.00–17.00” with the toggle, three note states, and toasts, and turning it off makes both crons no-ops.
 
 ## 16. Phase plan
 
@@ -861,6 +890,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 
 - Customer menu, cart, checkout, WA message, ticket, `/bayar`.
 - `/kelola`: PIN, status, info, component stock, item stock for items without components.
+- Auto hours via Cloudflare cron and the A4 QR poster (`/poster.html`), ADR-0015.
 - `menu.json` + sync script.
 - D1 schema, migrations, deployment docs.
 

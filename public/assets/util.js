@@ -51,6 +51,7 @@ export function formatDateTime(iso) {
 
 export function actorLabel(actor) {
   if (actor === 'admin') return 'admin';
+  if (actor === 'schedule') return 'jadwal';
   if (actor === 'bot') return 'bot';
   return 'sistem';
 }

@@ -2040,6 +2040,34 @@ h4 {
   color: var(--chili-dark);
 }
 
+.schedule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(23, 19, 16, 0.25);
+}
+
+.schedule-text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 180px;
+}
+
+.schedule-title {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.schedule-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
 .card {
   margin-bottom: 16px;
   padding: 18px;

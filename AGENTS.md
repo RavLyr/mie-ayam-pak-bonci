@@ -73,6 +73,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - All SQL uses prepared statements with bound parameters. Never interpolate user input into SQL.
 - State-changing admin requests require same-origin `Origin` when the header is present.
 - Do not put secrets in `wrangler.jsonc`, source, or client code. The session secret lives in D1 `settings`, generated at runtime.
+- SEO: the canonical origin is `SITE_URL`; structured data comes from D1 contact/media via `src/seo.js` (never hardcode phone or address); `public/robots.txt` and `public/sitemap.xml` are static files (ADR-0016).
 
 ### UX
 
@@ -103,7 +104,10 @@ src/
   config.js       Public config and placeholder detection
   http.js         JSON responses, errors, body parsing, origin check
   schedule.js     Auto hours: cron -> open/close at 10.00 / 17.00 WIB (ADR-0015)
+  seo.js          Canonical origin, Restaurant JSON-LD, HTML escaping (ADR-0016)
 public/
+  robots.txt      Crawl rules + sitemap URL
+  sitemap.xml     Homepage URL list
   index.html      Customer menu + cart
   kelola.html     Operator dashboard
   tiket.html      Customer order ticket
@@ -134,6 +138,7 @@ docs/
   DESIGN.md
   OPERATIONS.md
   adr/
+    0016-seo-canonical-origin-and-structured-data.md
 ```
 
 ## 7. Commands (target)
@@ -190,4 +195,4 @@ npm run check          # syntax check
 - `task.md` — implementation sequence and breakdown; derived from SPEC, never overrides it.
 - `docs/DESIGN.md` — how it looks and feels, components, page layouts, copy.
 - `docs/OPERATIONS.md` — how to deploy, configure, update the menu, recover.
-- `docs/adr/0001`–`0015` — why the architecture is what it is.
+- `docs/adr/0001`–`0016` — why the architecture is what it is.

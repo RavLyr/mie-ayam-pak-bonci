@@ -391,6 +391,15 @@ The final send step does not re-fetch: stock changed while the customer paid is 
 
 The app does not verify payments, calculate change, or track pickup status. It also cannot guarantee that the screenshot was sent; the operator asks for it if it does not arrive.
 
+### 8.9 Search visibility
+
+- Only `/` is indexable and canonical. `/bayar` stays indexable with a canonical link to `https://mieayampbonci.ravlyr.my.id/bayar`. `/kelola`, `/tiket`, `/poster.html`, and `404.html` keep `meta robots noindex`.
+- Canonical origin is `SITE_URL` (`https://mieayampbonci.ravlyr.my.id`, stored in `wrangler.jsonc` `vars`). On GET/HEAD, any `*.workers.dev` host 301s to `SITE_URL + pathname + search`, and `/index.html` 301s to `/`.
+- `public/robots.txt` allows all paths except `/api/` and `/kelola` and points to `https://mieayampbonci.ravlyr.my.id/sitemap.xml`. `public/sitemap.xml` lists only `/` (`lastmod` 2026-12-22, weekly, priority 1.0).
+- Homepage head carries title, meta description, `<link rel="canonical">`, Open Graph tags (`og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`), and Twitter card tags (`twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`).
+- On GET `/`, the Worker injects a schema.org `Restaurant` JSON-LD block from `src/seo.js` at the `<!--seo:jsonld-->` marker (ADR-0016). Fields come from D1 contact and media settings plus deployment config via `getPublicConfig`: `name`, `alternateName`, `url`, `image` (uploaded hero URL or static fallback), `description`, `servesCuisine`, `priceRange`, `currenciesAccepted`, `paymentAccepted`, `geo` and `sameAs` (constants from the Google Maps listing and official Instagram), `hasMenu`, `openingHoursSpecification` (10:00–17:00 daily), `areaServed`, plus `address`, `telephone`, and `hasMap` only when configured. Every `<` is escaped as `\u003c`. The same pass fills the footer address paragraph for non-JS crawlers. If the D1 lookup fails, the static page is served without JSON-LD.
+- The homepage response is `Cache-Control: no-cache` without `ETag` or `Content-Length`; the strict CSP is unchanged.
+
 ## 9. Operator experience (`/kelola`)
 
 ### 9.1 Authentication
@@ -850,7 +859,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 - **Privacy:** nickname + order only; no phone/address/bank; no analytics that collect PII.
 - **Reliability:** D1 is the single runtime store; no queue; graceful error states; WhatsApp copy fallback.
 - **Cost:** Cloudflare Workers free tier + D1 free tier (500 MB, 7-day Time Travel) + R2 free tier (10 GB-month storage, class A/B operations). No paid services in Phase 1.
-- **Maintainability:** one Worker, source modules (`index`, `api`, `auth`, `db`, `config`, `http`, `media`), plain HTML/CSS/JS, migrations, one menu sync script.
+- **Maintainability:** one Worker, source modules (`index`, `api`, `auth`, `db`, `config`, `http`, `media`, `seo`), plain HTML/CSS/JS, migrations, one menu sync script.
 
 ## 15. Acceptance criteria (Phase 1)
 
@@ -883,6 +892,7 @@ Halo, maaf. Untuk pesanan #A7K2, Mie Ayam Ceker habis. Mau ganti ke Mie Ayam Bak
 27. The payment step shows the QRIS uploaded in `/kelola` with the estimated total and a save-image action; when no QRIS exists it says so and still lets the order continue.
 28. The payment step holds the next action for 5 seconds, then opens the warung's WhatsApp chat with the message pre-filled; the app never reads, encodes, uploads, or stores the payment screenshot, and the confirmation step names the attach step.
 29. Auto hours are on by default: the Worker opens at 10.00 WIB (resetting stock) and closes at 17.00 WIB (preserving stock) with `updated_by = 'schedule'` shown as “jadwal”; a manual close before 10.00 WIB skips that day's automatic open; manual open and close always win; `/kelola` shows “Jam otomatis 10.00–17.00” with the toggle, three note states, and toasts, and turning it off makes both crons no-ops.
+30. `/` is indexable with canonical `https://mieayampbonci.ravlyr.my.id/`, Open Graph and Twitter tags, and a valid `Restaurant` JSON-LD block that follows `/kelola` contact settings, hero photo, and maps URL plus the fixed geo, Instagram, and 10.00–17.00 hours; `robots.txt` and `sitemap.xml` are served; `*.workers.dev` and `/index.html` return 301 to the canonical homepage; no CSP violation is reported for the JSON-LD block.
 
 ## 16. Phase plan
 

@@ -261,6 +261,45 @@ npx --yes qrcode -t svg -e M -o public/assets/qr-pesan.svg "https://<domain>/"
 
 Then update the URL text and alt text in `public/poster.html` (and the route in `wrangler.jsonc`), deploy, and reprint. The poster's hours (“Buka 10.00–17.00”) are static print: if auto hours are turned off in `/kelola`, or the hours ever change, the poster keeps showing the printed hours until you edit `public/poster.html` and reprint.
 
+### 2.16 Search visibility
+
+Technical SEO lives in the repo (ADR-0016):
+
+- `public/robots.txt` allows `/`, disallows `/api/` and `/kelola`, and points at the sitemap.
+- `public/sitemap.xml` lists only the homepage.
+- `public/index.html` holds the title, meta description, canonical link, Open Graph tags, Twitter card tags, and the `<!--seo:jsonld-->` marker; `public/bayar.html` holds its canonical link.
+- `src/seo.js` builds the `Restaurant` JSON-LD (address, phone, map, hero photo from D1 and deployment config; geo, Instagram, hours as constants). `src/index.js` injects it on GET `/`, fills the footer address for non-JS crawlers, and 301s `*.workers.dev` and `/index.html` to the canonical homepage.
+- `SITE_URL` in `wrangler.jsonc` `vars` is the canonical origin: `https://mieayampbonci.ravlyr.my.id`.
+
+Change the domain:
+
+1. Update `SITE_URL` in `wrangler.jsonc`.
+2. Update the `Sitemap:` line in `public/robots.txt` and the `<loc>` in `public/sitemap.xml`.
+3. Update the canonical, `og:url`, `og:image`, and Twitter image URLs in `public/index.html`, and the canonical in `public/bayar.html`.
+4. Update the `SITE_URL` constant in `src/seo.js`, the route in `wrangler.jsonc`, and regenerate the poster QR and URL text (§2.15).
+5. Deploy, then resubmit the sitemap in Search Console and update the Google Business Profile website link.
+
+Verify locally while `wrangler dev` runs (example port 8791). Wrangler infers the origin from the first configured route by default, so start it with `--infer-origin-from-routes=false` for the Host-header check to reach the Worker:
+
+```bash
+npx wrangler dev --local --port 8791 --infer-origin-from-routes=false
+curl -i http://127.0.0.1:8791/robots.txt
+curl -i http://127.0.0.1:8791/sitemap.xml
+curl -s http://127.0.0.1:8791/ | grep -E 'application/ld\+json|rel="canonical"|property="og:'
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://127.0.0.1:8791/index.html
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -H "Host: mieayampbonci.ravlyr.workers.dev" http://127.0.0.1:8791/
+```
+
+In production, open view-source on `https://mieayampbonci.ravlyr.my.id/` and confirm the `<script type="application/ld+json">` block shows the current address, WhatsApp number, maps URL, and hero photo after `/kelola` edits. If auto hours ever change, update the hours in `src/seo.js` and the meta description.
+
+Off-repo checklist (these drive local ranking more than the HTML):
+
+- **Google Business Profile:** claim or create the listing with the exact name “Mie Ayam Bakso Ceker Pak Bonci”, primary category “Mie ayam restaurant” or the closest available, the real address, hours 10.00–17.00, website link `https://mieayampbonci.ravlyr.my.id/`, the WhatsApp number, and real photos. Ask happy customers for Google reviews. Keep the name, address, and phone identical to the site footer and the map pin.
+- **Google Search Console:** add the domain property, verify by DNS TXT record in Cloudflare DNS or by an HTML meta tag, submit `https://mieayampbonci.ravlyr.my.id/sitemap.xml`, and request indexing for `/`.
+- **Bing Webmaster Tools:** import the site from Search Console and submit the same sitemap.
+
+Brand searches like “mie ayam pak bonci” depend mainly on the Google Business Profile and on the site being indexed; the site alone does not guarantee first place.
+
 ## 3. Routine operations
 
 ### 3.1 Daily open

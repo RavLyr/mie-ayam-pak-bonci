@@ -267,7 +267,7 @@ Technical SEO lives in the repo (ADR-0016):
 
 - `public/robots.txt` allows `/`, disallows `/api/` and `/kelola`, and points at the sitemap.
 - `public/sitemap.xml` lists only the homepage.
-- `public/index.html` holds the title, meta description, canonical link, Open Graph tags, Twitter card tags, and the `<!--seo:jsonld-->` marker; `public/bayar.html` holds its canonical link.
+- `public/index.html` holds the title, meta description, canonical link, Open Graph tags, Twitter card tags, the static `facebook-domain-verification` meta tag, and the `<!--seo:jsonld-->` marker; `public/bayar.html` holds its canonical link.
 - `src/seo.js` builds the `Restaurant` JSON-LD (address, phone, map, hero photo from D1 and deployment config; geo, Instagram, hours as constants). `src/index.js` injects it on GET `/`, fills the footer address for non-JS crawlers, and 301s `*.workers.dev` and `/index.html` to the canonical homepage.
 - `SITE_URL` in `wrangler.jsonc` `vars` is the canonical origin: `https://mieayampbonci.ravlyr.my.id`.
 

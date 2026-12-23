@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /kelola
+
+Sitemap: https://mieayampbonci.ravlyr.my.id/sitemap.xml

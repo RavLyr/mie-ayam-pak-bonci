@@ -213,30 +213,31 @@ Current files are temporary internet placeholders downloaded 2026-12-06. Replace
 
 ### 2.14 Automatic hours (cron)
 
-Auto hours open the warung at 10.00 WIB and close it at 17.00 WIB every day, on by default (ADR-0015). The schedule is two Cloudflare cron triggers in `wrangler.jsonc`; they deploy with `wrangler deploy` and the Workers Builds push to `main` (§2.6). No extra setup, token, or secret.
+Auto hours open the warung at 10.00 WIB and close it at 17.00 WIB Monday–Saturday, on by default (ADR-0015). Sunday stays closed by default; the crons are skipped in code that day, and manual control still wins if the operator chooses to open on Sunday. The schedule is two Cloudflare cron triggers in `wrangler.jsonc`; they deploy with `wrangler deploy` and the Workers Builds push to `main` (§2.6). No extra setup, token, or secret.
 
-- `0 3 * * *` UTC = 10.00 WIB opens the warung. Stock resets to available, like a manual open.
-- `0 10 * * *` UTC = 17.00 WIB closes the warung with reason “Sudah lewat jam buka” and estimate “Besok, 10.00”. Stock is preserved, like a manual close.
-- WIB is UTC+7 with no daylight saving. Convert by adding 7 hours to UTC; both boundaries are computed in `src/schedule.js`.
+- `0 3 * * 1-6` UTC = 10.00 WIB opens the warung. Stock resets to available, like a manual open.
+- `0 10 * * 1-6` UTC = 17.00 WIB closes the warung with reason “Sudah lewat jam buka” and estimate “Besok, 10.00” (a Saturday close sets “Senin, 10.00” because the next open is Monday). Stock is preserved, like a manual close.
+- WIB is UTC+7 with no daylight saving. Convert by adding 7 hours to UTC; both boundaries are computed in `src/schedule.js`. 03:00 and 10:00 UTC fall on the same WIB calendar date, so UTC day-of-week 1–6 is Monday–Saturday in WIB.
+- On Sunday WIB, `runSchedule` returns `{ action: 'skipped', reason: 'sunday' }` for both intents before any write (no open, no auto-close, no hold cleanup, no store write). The warung remains closed unless the operator opens it manually.
 - The Worker `scheduled` handler calls `runSchedule` and logs `schedule` or `schedule_error` to Worker logs.
 
 Test locally (plain `wrangler dev` does not fire cron triggers):
 
 ```bash
 npx wrangler dev --test-scheduled
-curl "http://localhost:8787/__scheduled?cron=0+3+*+*+*"   # 10.00 WIB open
-curl "http://localhost:8787/__scheduled?cron=0+10+*+*+*"  # 17.00 WIB close
+curl "http://localhost:8787/__scheduled?cron=0+3+*+*+1-6"   # 10.00 WIB open, Mon-Sat
+curl "http://localhost:8787/__scheduled?cron=0+10+*+*+1-6"  # 17.00 WIB close, Mon-Sat
 ```
 
-Check `/kelola`: the status card has the row “Jam otomatis 10.00–17.00”. After a scheduled write the last-update actor reads “jadwal” (`updated_by = 'schedule'`). To turn the schedule off, tap “Matikan jam otomatis”; both crons then do nothing and the operator opens and closes manually. Tap “Nyalakan jam otomatis” to resume; turning it back on clears any hold and shows toast “Jam otomatis nyala. Buka 10.00, tutup 17.00.”.
+Check `/kelola`: the status card has the row “Jam otomatis 10.00–17.00”. After a scheduled write the last-update actor reads “jadwal” (`updated_by = 'schedule'`). To turn the schedule off, tap “Matikan jam otomatis”; both crons then do nothing and the operator opens and closes manually. Tap “Nyalakan jam otomatis” to resume; turning it back on clears any hold and shows toast “Jam otomatis nyala. Senin–Sabtu, buka 10.00, tutup 17.00.”. The note under the row reads “Buka Senin–Sabtu, 10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.”; on a closed Sunday it reads “Hari Minggu warung libur. Buka lagi Senin jam 10.00.”
 
-What customers see when the schedule closes the warung: `Tutup · Sudah lewat jam buka` in the hero status line, and “Buka lagi: Besok, 10.00” under it and in the closure panel. Menu and prices stay visible; add buttons and checkout are disabled.
+What customers see when the schedule closes the warung: `Tutup · Sudah lewat jam buka` in the hero status line, and “Buka lagi: Besok, 10.00” under it and in the closure panel (“Buka lagi: Senin, 10.00” after the Saturday close). Menu and prices stay visible; add buttons and checkout are disabled.
 
 Manual control always wins:
 
-- A manual close before 10.00 WIB (for example at 09.59 because the gas ran out) sets `settings.auto_hold_date` to that WIB date. The 10.00 open that day is skipped and the hold is cleared; `/kelola` explains “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.” A hold from an earlier date is stale and cleared on the next cron run.
+- A manual close before 10.00 WIB (for example at 09.59 because the gas ran out) sets `settings.auto_hold_date` to that WIB date. The 10.00 open that day is skipped and the hold is cleared; `/kelola` explains “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.” A hold from an earlier date is stale and cleared on the next non-Sunday cron run. (A Sunday close before 10.00 writes a Sunday hold date, but the Sunday cron skips before hold cleanup, so it is cleared as stale on Monday.)
 - A manual close at or after 10.00 WIB sets no hold, so the next morning's open runs normally.
-- Tapping “Buka warung” manually, or turning auto hours back on, clears any hold.
+- Tapping “Buka warung” manually, or turning auto hours back on, clears any hold. Opening manually on Sunday works; the Sunday crons still skip and the warung stays open until closed manually or by the next cron close on Monday at 17.00 WIB.
 
 State lives in D1 `settings`: `auto_hours` (`'1'` on, `'0'` off; missing means on) and `auto_hold_date` (`YYYY-MM-DD` WIB date or empty). `preview_urls: false` is unaffected; the triggers belong to the deployed Worker, not preview URLs.
 
@@ -259,7 +260,7 @@ If the domain changes, regenerate the QR and update the printed URL:
 npx --yes qrcode -t svg -e M -o public/assets/qr-pesan.svg "https://<domain>/"
 ```
 
-Then update the URL text and alt text in `public/poster.html` (and the route in `wrangler.jsonc`), deploy, and reprint. The poster's hours (“Buka 10.00–17.00”) are static print: if auto hours are turned off in `/kelola`, or the hours ever change, the poster keeps showing the printed hours until you edit `public/poster.html` and reprint.
+Then update the URL text and alt text in `public/poster.html` (and the route in `wrangler.jsonc`), deploy, and reprint. The poster's hours (“Buka 10.00–17.00” with small “Senin–Sabtu, Minggu libur”) are static print: if auto hours are turned off in `/kelola`, or the hours ever change, the poster keeps showing the printed hours until you edit `public/poster.html` and reprint.
 
 ### 2.16 Search visibility
 
@@ -268,7 +269,7 @@ Technical SEO lives in the repo (ADR-0016):
 - `public/robots.txt` allows `/`, disallows `/api/` and `/kelola`, and points at the sitemap.
 - `public/sitemap.xml` lists only the homepage.
 - `public/index.html` holds the title, meta description, canonical link, Open Graph tags, Twitter card tags, the static `facebook-domain-verification` meta tag, and the `<!--seo:jsonld-->` marker; `public/bayar.html` holds its canonical link.
-- `src/seo.js` builds the `Restaurant` JSON-LD (address, phone, map, hero photo from D1 and deployment config; geo, Instagram, hours as constants). `src/index.js` injects it on GET `/`, fills the footer address for non-JS crawlers, and 301s `*.workers.dev` and `/index.html` to the canonical homepage.
+- `src/seo.js` builds the `Restaurant` JSON-LD (address, phone, map, hero photo from D1 and deployment config; geo, Instagram, hours as constants: 10:00–17:00 Monday–Saturday, no Sunday). The homepage meta/OG/Twitter descriptions and JSON-LD `description` say “Buka Senin–Sabtu, 10.00–17.00”. `src/index.js` injects the JSON-LD on GET `/`, fills the footer address for non-JS crawlers, and 301s `*.workers.dev` and `/index.html` to the canonical homepage.
 - `SITE_URL` in `wrangler.jsonc` `vars` is the canonical origin: `https://mieayampbonci.ravlyr.my.id`.
 
 Change the domain:
@@ -290,11 +291,11 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://127.0.0.1:8791/i
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -H "Host: mieayampbonci.ravlyr.workers.dev" http://127.0.0.1:8791/
 ```
 
-In production, open view-source on `https://mieayampbonci.ravlyr.my.id/` and confirm the `<script type="application/ld+json">` block shows the current address, WhatsApp number, maps URL, and hero photo after `/kelola` edits. If auto hours ever change, update the hours in `src/seo.js` and the meta description.
+In production, open view-source on `https://mieayampbonci.ravlyr.my.id/` and confirm the `<script type="application/ld+json">` block shows the current address, WhatsApp number, maps URL, and hero photo after `/kelola` edits, and that `openingHoursSpecification.dayOfWeek` lists Monday–Saturday only. If auto hours ever change, update the hours and days in `src/seo.js`, the meta description in `public/index.html`, and the poster band in `public/poster.html`.
 
 Off-repo checklist (these drive local ranking more than the HTML):
 
-- **Google Business Profile:** claim or create the listing with the exact name “Mie Ayam Bakso Ceker Pak Bonci”, primary category “Mie ayam restaurant” or the closest available, the real address, hours 10.00–17.00, website link `https://mieayampbonci.ravlyr.my.id/`, the WhatsApp number, and real photos. Ask happy customers for Google reviews. Keep the name, address, and phone identical to the site footer and the map pin.
+- **Google Business Profile:** claim or create the listing with the exact name “Mie Ayam Bakso Ceker Pak Bonci”, primary category “Mie ayam restaurant” or the closest available, the real address, hours 10.00–17.00 Monday–Saturday (closed Sunday), website link `https://mieayampbonci.ravlyr.my.id/`, the WhatsApp number, and real photos. Ask happy customers for Google reviews. Keep the name, address, and phone identical to the site footer and the map pin.
 - **Google Search Console:** add the domain property, verify by DNS TXT record in Cloudflare DNS or by an HTML meta tag, submit `https://mieayampbonci.ravlyr.my.id/sitemap.xml`, and request indexing for `/`.
 - **Bing Webmaster Tools:** import the site from Search Console and submit the same sitemap.
 
@@ -310,7 +311,7 @@ Brand searches like “mie ayam pak bonci” depend mainly on the Google Busines
 4. If an ingredient is still out, toggle it off immediately after opening.
 5. Update the info banner if there is an announcement.
 
-Auto hours (default on, §2.14) do steps 2–3 at 10.00 WIB. A manual close before 10.00 WIB holds that day's open; tapping **Buka warung** manually overrides it and clears the hold.
+Auto hours (default on, §2.14) do steps 2–3 at 10.00 WIB Monday–Saturday. Sunday has no automatic open, so the warung stays closed unless you tap **Buka warung** yourself. A manual close before 10.00 WIB holds that day's open; tapping **Buka warung** manually overrides it and clears the hold.
 
 ### 3.2 During service
 
@@ -330,7 +331,7 @@ Auto hours (default on, §2.14) do steps 2–3 at 10.00 WIB. A manual close befo
 
 Closing does **not** reset stock. The next open does.
 
-Auto hours close the warung at 17.00 WIB with reason “Sudah lewat jam buka” and estimate “Besok, 10.00” (§2.14). A manual close at or after 10.00 WIB leaves the next morning's open alone; a manual close before 10.00 WIB puts that day's open on hold.
+Auto hours close the warung at 17.00 WIB Monday–Saturday with reason “Sudah lewat jam buka” and estimate “Besok, 10.00”, except on Saturday the estimate is “Senin, 10.00” (§2.14). On Sunday there is no automatic close or open; the warung stays closed by default. A manual close at or after 10.00 WIB leaves the next morning's open alone; a manual close before 10.00 WIB puts that day's open on hold.
 
 ### 3.4 Multi-day closure
 
@@ -461,8 +462,8 @@ Backups contain menu data, store status, and settings. They do not contain custo
 | Photo upload rejected | The client normally compresses under 2 MB and 2000 px before sending. If the server still refuses, the browser could not re-encode (old WebView) or the file was forced past the editor; re-export as JPEG/WebP and try again. |
 | Old logo still shows in the tab | Browser favicon cache; open the site in a private window or clear site data. Check that `/favicon` redirects to the current `/media/logo-...` path. |
 | Uploaded hero or QRIS does not appear | Check `config.heroUrl` / `config.qrisUrl` in `/api/v1/menu`; the page falls back to the static placeholder when the pointer is missing. Re-upload if the R2 object was deleted. |
-| Warung still closed after 10.00 WIB | Auto hours are off in `/kelola`, or a manual close before 10.00 WIB held today's open (`auto_hold_date`); open manually or tap “Nyalakan jam otomatis” (§2.14). |
-| Warung did not close at 17.00 WIB | Auto hours are off, or it was already closed. Check Worker logs for `schedule` / `schedule_error` and `triggers.crons` in `wrangler.jsonc` (§2.14). |
+| Warung still closed after 10.00 WIB | Today is Sunday (the warung is closed by default and the crons skip with `reason: 'sunday'`), auto hours are off in `/kelola`, or a manual close before 10.00 WIB held today's open (`auto_hold_date`); open manually or tap “Nyalakan jam otomatis” (§2.14). |
+| Warung did not close at 17.00 WIB | Today is Sunday (no auto-close), auto hours are off, or it was already closed. Check Worker logs for `schedule` / `schedule_error` and `triggers.crons` in `wrangler.jsonc` (§2.14). |
 | Printed poster shows old hours or URL | The poster is static print: edit `public/poster.html` and reprint; regenerate `public/assets/qr-pesan.svg` when the domain changes (§2.15). |
 
 ## 8. Security checklist

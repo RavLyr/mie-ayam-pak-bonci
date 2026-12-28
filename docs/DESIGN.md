@@ -342,7 +342,7 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - H1: “Mie Ayam Bakso dan Ceker Pak Bonci”, in display type. The warung name is the headline; the header only carries “Pak Bonci”.
 - Subcopy: “Selamat datang di warung Pak Bonci. Dari sini kamu bisa pesan mie ayam. Cek stok dulu, pilih menu, lalu kirim ke WhatsApp warung.”
 - CTAs: primary “Lihat menu”, secondary “Tanya warung”.
-- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis”. The dot follows the status color. Closed by auto hours reads “Tutup · Sudah lewat jam buka” with the reopen line “Buka lagi: Besok, 10.00”.
+- Status line: “Buka sekarang · Diperbarui 5 menit lalu” or “Tutup · Bahan habis”. The dot follows the status color. Closed by auto hours reads “Tutup · Sudah lewat jam buka” with the reopen line “Buka lagi: Besok, 10.00” (or “Buka lagi: Senin, 10.00” after the Saturday close).
 - Reopen line under the status when closed and an estimate exists: “Buka lagi: Sabtu, 10.00”, 13 px bold ink, indented to align with the status text.
 - The last update time sits in the closure panel so the hero stays focused on the reason and the reopen time.
 - Visual: 4/3 photo, 5 px ink frame on mobile and 6 px from 900 px, 16 px radius, `8px 8px 0` offset shadow on mobile and `12px 12px 0` from 900 px. Caption “Gerobak di Singosari, Semarang.” in `--ink-soft`. If no photo, the bowl illustration.
@@ -468,8 +468,8 @@ One dialog handles every upload: logo, hero photo, QRIS, and item photos.
 - When closed: reason, note, reopen estimate.
 - Primary: “Tutup warung” (danger) or “Buka warung” (primary).
 - Secondary: “Ubah info tutup” when closed.
-- Schedule row (ADR-0015), inside the status card below the status detail: title “Jam otomatis 10.00–17.00” and toggle button “Matikan jam otomatis” / “Nyalakan jam otomatis” (`btn-lg`, ≥ 56 px, ghost). Note line under the title: auto off → “Warung cuma buka dan tutup kalau kamu tekan sendiri.”; auto on, store closed, and the hold date is today → “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.”; otherwise → “Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.”
-- Toggling shows toast “Jam otomatis nyala. Buka 10.00, tutup 17.00.” or “Jam otomatis dimatikan.”, with “Gagal mengubah jam otomatis. Coba lagi.” on failure. No confirmation dialog: the toggle is reversible.
+- Schedule row (ADR-0015), inside the status card below the status detail: title “Jam otomatis 10.00–17.00” and toggle button “Matikan jam otomatis” / “Nyalakan jam otomatis” (`btn-lg`, ≥ 56 px, ghost). Note line under the title, in priority order: auto off → “Warung cuma buka dan tutup kalau kamu tekan sendiri.”; auto on, store closed, and the hold date is today → “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.”; auto on, store closed, and today is Sunday WIB → “Hari Minggu warung libur. Buka lagi Senin jam 10.00.”; otherwise (including when the warung is open on Sunday) → “Buka Senin–Sabtu, 10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.”
+- Toggling shows toast “Jam otomatis nyala. Senin–Sabtu, buka 10.00, tutup 17.00.” or “Jam otomatis dimatikan.”, with “Gagal mengubah jam otomatis. Coba lagi.” on failure. No confirmation dialog: the toggle is reversible.
 - All-sold-out warning: “Semua menu habis. Sebaiknya tutup warung.”
 
 **Kontak warung card (ADR-0011)**
@@ -587,7 +587,7 @@ A standalone, print-only A4 portrait (210 × 297 mm) page, `noindex`, not linked
 - Under the H1: “bisa lewat QR ini”, centered, 8.4 mm, 800 weight, “QR ini” in `--chili`.
 - QR card centered below: white card, 0.9 mm ink outline, 4 mm radius, 6 mm padding, hard shadow `3.2mm 3.2mm 0 var(--ink)`; QR image `/assets/qr-pesan.svg` at 104 × 104 mm.
 - Under the card: helper line “Scan, pilih menu, lalu kirim pesanan ke WhatsApp.” centered, 4.8 mm, 600 weight; below it the URL `mieayampbonci.ravlyr.my.id` in 4.2 mm ink-soft.
-- Bottom band, full bleed to the page edges: `--brand` fill with a 1 mm ink top rule, padding 7 mm 18 mm 8 mm. Left: “Buka 10.00–17.00” in display type, 9 mm. Right: “Ambil di warung” 4.4 mm 800 weight, with small “Makan di tempat juga bisa” 3.6 mm ink-soft.
+- Bottom band, full bleed to the page edges: `--brand` fill with a 1 mm ink top rule, padding 7 mm 18 mm 8 mm. Left: “Buka 10.00–17.00” in display type, 9 mm, with a small line under it “Senin–Sabtu, Minggu libur” (body font, 3.6 mm, 700 weight, 1 mm top margin) in `.band-hours small`. Right: “Ambil di warung” 4.4 mm 800 weight, with small “Makan di tempat juga bisa” 3.6 mm ink-soft.
 - Print: `@page { size: A4 portrait; margin: 0; }`, exact color (`print-color-adjust: exact`), toolbar hidden, sheet margin and shadow removed, one page. The printed hours are static; they do not read D1 (ADR-0015).
 
 ## 7. State design
@@ -674,12 +674,14 @@ A standalone, print-only A4 portrait (210 × 297 mm) page, `noindex`, not linked
 | Auto hours off button | “Nyalakan jam otomatis” |
 | Auto hours off note | “Warung cuma buka dan tutup kalau kamu tekan sendiri.” |
 | Auto hours hold note | “Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.” |
-| Auto hours default note | “Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.” |
-| Auto hours on toast | “Jam otomatis nyala. Buka 10.00, tutup 17.00.” |
+| Auto hours default note | “Buka Senin–Sabtu, 10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.” |
+| Auto hours Sunday note | “Hari Minggu warung libur. Buka lagi Senin jam 10.00.” |
+| Auto hours on toast | “Jam otomatis nyala. Senin–Sabtu, buka 10.00, tutup 17.00.” |
 | Auto hours off toast | “Jam otomatis dimatikan.” |
 | Auto hours failure toast | “Gagal mengubah jam otomatis. Coba lagi.” |
 | Scheduled close reason | “Sudah lewat jam buka” |
-| Scheduled close estimate | “Besok, 10.00” |
+| Scheduled close estimate | “Besok, 10.00” (Saturday close: “Senin, 10.00”) |
+| Poster band left | “Buka 10.00–17.00” + small “Senin–Sabtu, Minggu libur” |
 | Session expired | “Sesi berakhir. Masuk lagi.” |
 | Generic error | “Ada masalah. Coba lagi.” |
 

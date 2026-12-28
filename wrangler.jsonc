@@ -6,9 +6,10 @@
   "workers_dev": true,
   "preview_urls": false,
   // Auto hours (ADR-0015). Cron runs in UTC; the warung is WIB (UTC+7):
-  // 03:00 UTC = 10:00 WIB open, 10:00 UTC = 17:00 WIB close.
+  // 03:00 UTC = 10:00 WIB open, 10:00 UTC = 17:00 WIB close, Monday-Saturday
+  // only (UTC day-of-week 1-6 = Monday-Saturday WIB). Sunday stays closed.
   "triggers": {
-    "crons": ["0 3 * * *", "0 10 * * *"]
+    "crons": ["0 3 * * 1-6", "0 10 * * 1-6"]
   },
   "assets": {
     "directory": "./public",

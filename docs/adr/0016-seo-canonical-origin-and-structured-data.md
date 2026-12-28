@@ -40,7 +40,8 @@ url, image (uploaded hero URL prefixed with `SITE_URL`, else the static
 fallback), description, servesCuisine, priceRange, currenciesAccepted,
 paymentAccepted, `geo` coordinates from the Google Maps listing (place_id
 `ChIJl8SmKmCLcC4RZH5GMgfvFwk`), `sameAs` (official Instagram), hasMenu,
-daily 10:00–17:00 opening hours, and areaServed. `address`, `telephone`, and
+10:00–17:00 Monday–Saturday opening hours (Sunday removed by the ADR-0015
+amendment, 2026-12-28), and areaServed. `address`, `telephone`, and
 `hasMap` are emitted only when configured, from D1 contact settings plus
 deployment config (`getPublicConfig`). `renderStructuredData` escapes every
 `<` as `\u003c`. On GET `/`, the Worker reads the asset HTML, replaces the
@@ -64,8 +65,8 @@ error falls back to the static page.
 
 - Every homepage GET performs two small D1 settings reads.
 - Homepage HTML is `no-cache` and rebuilt per request (no `ETag`).
-- Opening hours in JSON-LD are static 10:00–17:00; changing auto hours
-  (ADR-0015) or turning them off requires editing `src/seo.js`.
+- Opening hours in JSON-LD are static 10:00–17:00 Monday–Saturday; changing
+  auto hours (ADR-0015) or turning them off requires editing `src/seo.js`.
 - `og:image` points at the static `/assets/hero.jpg`, not an uploaded hero.
 - The domain is repeated in `wrangler.jsonc`, `public/index.html`,
   `public/bayar.html`, `public/robots.txt`, `public/sitemap.xml`,

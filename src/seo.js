@@ -8,7 +8,7 @@ export const SITE_URL = 'https://mieayampbonci.ravlyr.my.id';
 const GEO = { latitude: -6.998601, longitude: 110.4260968 };
 const SAME_AS = ['https://www.instagram.com/mieayamceker_pakbonci/'];
 const DESCRIPTION =
-  'Warung mie ayam, bakso, dan ceker di Singosari Raya, Pleburan, Semarang Selatan. Buka 10.00–17.00. Pesan online, bayar QRIS, ambil di warung.';
+  'Warung mie ayam, bakso, dan ceker di Singosari Raya, Pleburan, Semarang Selatan. Buka Senin–Sabtu, 10.00–17.00. Pesan online, bayar QRIS, ambil di warung.';
 
 export function buildStructuredData(config, media) {
   const heroPath =
@@ -46,8 +46,7 @@ export function buildStructuredData(config, media) {
           'Wednesday',
           'Thursday',
           'Friday',
-          'Saturday',
-          'Sunday'
+          'Saturday'
         ],
         opens: '10:00',
         closes: '17:00'

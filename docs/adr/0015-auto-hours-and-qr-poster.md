@@ -20,17 +20,19 @@ warung keeps WIB (UTC+7, no daylight saving).
 ## Decision
 
 **Auto hours are two Cloudflare cron triggers, on by default.** `wrangler.jsonc`
-declares `0 3 * * *` UTC (10.00 WIB, open) and `0 10 * * *` UTC (17.00 WIB,
-close). The Worker `scheduled` handler calls `runSchedule` and logs `schedule`
-or `schedule_error`. A missing `settings.auto_hours` means on; `'0'` turns both
-triggers into no-ops.
+declares `0 3 * * 1-6` UTC (10.00 WIB, open) and `0 10 * * 1-6` UTC (17.00 WIB,
+close), Monday–Saturday only (amended 2026-12-28: Sunday is skipped in code;
+see Amendment). The Worker `scheduled` handler calls `runSchedule` and logs
+`schedule` or `schedule_error`. A missing `settings.auto_hours` means on; `'0'`
+turns both triggers into no-ops.
 
 **Scheduled writes use their own actor.** The 10.00 open runs the manual open
 writes — clears the closure fields, resets every active component and active
 item to available — with `updated_by = 'schedule'`. The 17.00 close runs the
 manual close with `closure_reason = 'Sudah lewat jam buka'`, `closure_note =
-null`, and `reopen_estimate = 'Besok, 10.00'`, preserving stock. `/kelola`
-renders `schedule` as “jadwal” so the operator sees the cron acted.
+null`, and `reopen_estimate = 'Besok, 10.00'` (`'Senin, 10.00'` on a Saturday
+close; amended 2026-12-28), preserving stock. `/kelola` renders `schedule` as
+“jadwal” so the operator sees the cron acted.
 
 **Manual control always wins, with one hold rule.** Any manual open or close
 stands regardless of the clock. A manual close before 10.00 WIB sets
@@ -58,10 +60,12 @@ the toolbar in print. Its hours are printed copy, not data from D1.
 
 ### Positive
 
-- The warung opens and closes on time even when nobody touches a phone.
-- After 17.00 customers see “Tutup · Sudah lewat jam buka” and “Buka lagi:
-  Besok, 10.00” instead of a stale open status; manual overrides stay instant,
-  and a morning manual close is not undone at 10.00.
+- The warung opens and closes on time Monday–Saturday even when nobody
+  touches a phone, and stays closed on Sunday unless the operator opens it.
+- After 17.00 Monday–Saturday customers see “Tutup · Sudah lewat jam buka” and
+  “Buka lagi: Besok, 10.00” (“Senin, 10.00” after the Saturday close) instead
+  of a stale open status; manual overrides stay instant, and a morning manual
+  close is not undone at 10.00.
 - The schedule ships with the existing Worker deploy: no token, no external
   job, no new binding, `preview_urls: false` unaffected.
 - `updated_by = 'schedule'` keeps scheduled writes distinguishable from `admin`
@@ -70,9 +74,11 @@ the toolbar in print. Its hours are printed copy, not data from D1.
 
 ### Negative
 
-- Two cron invocations per day run the Worker's scheduled handler.
-- The printed hours (“Buka 10.00–17.00”) are static; turning auto hours off or
-  changing hours means editing and reprinting the poster.
+- Two cron invocations per day run the Worker's scheduled handler, Monday
+  through Saturday (six days a week; the Sunday trigger is guarded in code).
+- The printed hours (“Buka 10.00–17.00” plus “Senin–Sabtu, Minggu libur”) are
+  static; turning auto hours off or changing hours means editing and
+  reprinting the poster.
 - A manual close at 09.59 holds that day's open; `/kelola` names the state and a
   manual open clears it.
 - Time zones are fixed arithmetic: the boundaries assume WIB (UTC+7) with no
@@ -86,6 +92,39 @@ The status row states the mode and the next action in plain Indonesian; the
 operator can always open or close manually. Worker logs record `schedule` or
 `schedule_error`; `docs/OPERATIONS.md` documents the UTC/WIB conversion, the
 `wrangler dev --test-scheduled` check, and the QR regeneration command.
+
+## Amendment (2026-12-28)
+
+The owner clarified that the warung runs Monday–Saturday only; Sunday is the
+weekly day off. The original every-day cron opened the warung on Sunday
+2026-12-27, so the decision is narrowed:
+
+- **Crons Monday–Saturday.** `wrangler.jsonc` declares `0 3 * * 1-6` UTC
+  (10.00 WIB, open) and `0 10 * * 1-6` UTC (17.00 WIB, close). 03:00 and 10:00
+  UTC fall on the same WIB calendar date, so UTC day-of-week 1–6 is
+  Monday–Saturday in WIB.
+- **Sunday guard in code.** `src/schedule.js` exports `wibWeekday(date)` (0 =
+  Sunday … 6 = Saturday), `isOpenDay(date)` (false on Sunday), and
+  `reopenNoteForClose(date)`. After the `auto_hours = '0'` check, `runSchedule`
+  returns `{ action: 'skipped', reason: 'sunday' }` for both intents on
+  Sunday: no open, no auto-close, no hold writes, no store writes. Manual
+  control still wins, so the operator can open manually on Sunday.
+- **Saturday close estimate.** A scheduled close on Saturday sets
+  `reopen_estimate = 'Senin, 10.00'` because the next automatic open is
+  Monday. Monday–Friday closes keep `'Besok, 10.00'`.
+- **`/kelola` copy.** The default schedule note becomes “Buka Senin–Sabtu,
+  10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.”
+  When auto is on, the store is closed, and today is Sunday, the note reads
+  “Hari Minggu warung libur. Buka lagi Senin jam 10.00.” (the off and hold
+  notes are unchanged). The on toast becomes “Jam otomatis nyala.
+  Senin–Sabtu, buka 10.00, tutup 17.00.” The row title stays “Jam otomatis
+  10.00–17.00”.
+- **SEO.** JSON-LD `openingHoursSpecification.dayOfWeek` lists Monday–Saturday
+  only; the meta/OG/Twitter description and the JSON-LD `description` say
+  “Buka Senin–Sabtu, 10.00–17.00”.
+- **Poster.** The bottom band's left block reads “Buka 10.00–17.00” in
+  display type, with a small body-font line “Senin–Sabtu, Minggu libur” under
+  it.
 
 ## Alternatives considered
 

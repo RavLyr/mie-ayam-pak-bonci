@@ -372,7 +372,10 @@ function renderSchedule() {
   if (!button || !note) return;
 
   const schedule = state.schedule || { auto: true, holdDate: null };
-  const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // Same WIB arithmetic as src/schedule.js: UTC+7, no DST.
+  const wib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const today = wib.toISOString().slice(0, 10);
+  const isSunday = wib.getUTCDay() === 0;
 
   button.textContent = schedule.auto
     ? 'Matikan jam otomatis'
@@ -383,9 +386,11 @@ function renderSchedule() {
   } else if (!state.store.isOpen && schedule.holdDate === today) {
     note.textContent =
       'Kamu tutup manual tadi pagi. Buka otomatis hari ini dilewati, besok jalan lagi.';
+  } else if (isSunday && !state.store.isOpen) {
+    note.textContent = 'Hari Minggu warung libur. Buka lagi Senin jam 10.00.';
   } else {
     note.textContent =
-      'Buka jam 10.00, tutup jam 17.00. Kamu tetap bisa buka atau tutup kapan saja.';
+      'Buka Senin–Sabtu, 10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.';
   }
 }
 
@@ -406,7 +411,7 @@ async function toggleSchedule() {
     render();
     toast(
       next
-        ? 'Jam otomatis nyala. Buka 10.00, tutup 17.00.'
+        ? 'Jam otomatis nyala. Senin–Sabtu, buka 10.00, tutup 17.00.'
         : 'Jam otomatis dimatikan.'
     );
   } catch (problem) {

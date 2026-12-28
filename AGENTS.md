@@ -56,7 +56,7 @@ If code and docs disagree, stop and resolve the docs first. Do not silently inve
 - The app never reads, decodes, encodes, or uploads the payment screenshot. Do not reintroduce a file input, a canvas re-encode, a share-sheet call, an upload route, an R2 object, or a D1 column for it.
 - The payment step holds the next action for 5 seconds (ADR-0014). It is pacing, not verification. Do not turn it into a payment check.
 - Stock is boolean at component level. No integer counts, no reservations, no decrement on order.
-- Auto hours are on by default via Cloudflare cron (`wrangler.jsonc` `triggers.crons`, `src/schedule.js`): `0 3 * * *` UTC opens at 10.00 WIB and `0 10 * * *` UTC closes at 17.00 WIB with reason `Sudah lewat jam buka` and estimate `Besok, 10.00` (ADR-0015). Both write actor `schedule` (rendered “jadwal”). Opening resets all stock to available; closing preserves stock.
+- Auto hours are on by default via Cloudflare cron (`wrangler.jsonc` `triggers.crons`, `src/schedule.js`): `0 3 * * 1-6` UTC opens at 10.00 WIB and `0 10 * * 1-6` UTC closes at 17.00 WIB Monday–Saturday WIB, with reason `Sudah lewat jam buka` and estimate `Besok, 10.00` (Saturday close: `Senin, 10.00`) (ADR-0015). Sunday is skipped in code via `isOpenDay` (`{ action: 'skipped', reason: 'sunday' }`, no writes), so the warung stays closed unless opened manually. Both write actor `schedule` (rendered “jadwal”). Opening resets all stock to available; closing preserves stock. `/kelola` default schedule note reads “Buka Senin–Sabtu, 10.00–17.00. Minggu tutup. Kamu tetap bisa buka atau tutup kapan saja.”
 - Manual control always wins (ADR-0015): a manual close before 10.00 WIB sets `auto_hold_date` and skips that day's automatic open; a manual close at or after 10.00 WIB sets no hold; a manual open and turning auto back on clear the hold; turning auto off makes both crons no-ops. Do not add fixed weekly schedules or holiday calendars.
 - `/poster.html` is a print-only A4 page (`noindex`, not linked from customer pages) whose QR (`/assets/qr-pesan.svg`) encodes the production home URL.
 - All items sold out must show a banner and block checkout. Do not auto-close the warung.
@@ -103,7 +103,7 @@ src/
   db.js           D1 queries and availability computation
   config.js       Public config and placeholder detection
   http.js         JSON responses, errors, body parsing, origin check
-  schedule.js     Auto hours: cron -> open/close at 10.00 / 17.00 WIB (ADR-0015)
+  schedule.js     Auto hours: cron -> open/close at 10.00 / 17.00 WIB Mon-Sat, Sunday skipped (ADR-0015)
   seo.js          Canonical origin, Restaurant JSON-LD, HTML escaping (ADR-0016)
 public/
   robots.txt      Crawl rules + sitemap URL

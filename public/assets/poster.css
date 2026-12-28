@@ -199,6 +199,15 @@ h1 {
   line-height: 1.05;
 }
 
+.band-hours small {
+  display: block;
+  margin-top: 1mm;
+  font-family: var(--font-body);
+  font-size: 3.6mm;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 .band-note {
   max-width: 70mm;
   text-align: right;
